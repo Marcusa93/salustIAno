@@ -17,9 +17,10 @@ import { averagePerDay, formatPredictionTime, predictNextFeeding } from '@/lib/p
 import { loadSolidMeals } from '@/lib/solids/load';
 import { suggestNext, summarizeFoods } from '@/lib/solids/progress';
 import { createClient } from '@/lib/supabase/server';
+import { cn } from '@/lib/utils';
 import type { MilestoneCategory } from '@/lib/validators/milestone';
 import { wakeWindowFor } from '@/lib/wake-windows';
-import { Moon, Plus } from 'lucide-react';
+import { Droplets, Milk, Moon, Plus } from 'lucide-react';
 import type { Metadata, Route } from 'next';
 import Link from 'next/link';
 import { type DailyMedItem, DailyMedsCard } from './_components/daily-meds-card';
@@ -341,15 +342,13 @@ export default async function HomePage() {
   const ageLabel = child.birth_date ? preciseAgeLabel(child.birth_date as string) : null;
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-10 sm:px-6 sm:py-14">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-1 py-6 sm:px-2 sm:py-10">
       {/* Realtime: si otro miembro de la familia carga un evento desde
           su dispositivo, refresca la página automáticamente. */}
       <RealtimeRefresher childId={child.id as string} />
 
       {/* Bienvenida primer-login: solo aparece la PRIMERA vez para cada
-          user (flag por userId en localStorage). Para los miembros nuevos
-          que llegan con código de invitación o cuenta recién creada por
-          un admin — los recibe con un mini-tour de 4 slides. */}
+          user (flag por userId en localStorage). */}
       {userData.user && (
         <WelcomeOverlay
           userId={userData.user.id}
@@ -358,13 +357,13 @@ export default async function HomePage() {
         />
       )}
 
-      <header className="flex items-center justify-between gap-4">
-        <div className="flex min-w-0 flex-col gap-1">
-          <span className="font-medium text-[10.5px] text-muted-foreground/80 uppercase tracking-[0.22em]">
+      <header className="flex items-center justify-between gap-4 px-1">
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <span className="self-start rounded-full bg-card px-3 py-1 font-medium text-muted-foreground text-xs ring-1 ring-foreground/[0.06]">
             {greetingFor()}
             {displayName ? `, ${displayName}` : ''}
           </span>
-          <h1 className="truncate font-display text-[2.4rem] text-foreground leading-none tracking-tight">
+          <h1 className="truncate font-display text-[3rem] text-foreground leading-[0.95]">
             {(child.name as string).split(' ')[0]}
           </h1>
           {ageLabel && <p className="text-muted-foreground text-sm">{ageLabel}</p>}
@@ -375,213 +374,268 @@ export default async function HomePage() {
             </p>
           )}
         </div>
-        <Salu360Avatar size={72} className="shrink-0 ring-primary/20" />
+        <Salu360Avatar size={76} className="shrink-0 ring-primary/20" />
       </header>
 
       {/* Carta programada (ej. Día de la Madre): solo en su ventana de fechas. */}
       {scheduledLetter && <LetterEnvelopeCard slug={scheduledLetter} />}
 
-      {/* AHORA — el estado de Salu y la acción que más probablemente toque. */}
-      <NowCard
-        activeSleep={activeSleep}
-        lastWokeUpAt={lastClosedSleepAt}
-        lastFeeding={lastFeedingAt ? { at: lastFeedingAt, detail: lastFeedingDetail } : null}
-        nextFeedingLabel={predictedNextFeedingLabel}
-        wakeWindow={wakeWindowFor(ageDays)}
-        renderedAt={renderedAt}
-      />
-
-      {/* ANOTAR — tomas y pañales a un toque, con "Deshacer". */}
-      <LogDock
-        feedingPresets={feedingPresets}
-        lastFeedingAt={lastFeedingAt}
-        lastDiaperAt={lastDiaperAt}
-        solids={solidsDock}
-        renderedAt={renderedAt}
-      />
-
-      {/* REMEDIOS — tratamientos de todos los días: ¿hoy ya se dio? */}
-      {dailyMeds.length > 0 && <DailyMedsCard items={dailyMeds} />}
-
-      {/* RUTINA — qué toca ahora, qué sigue y qué almuerza hoy. */}
-      <RoutineTodayCard moment={routineNow} menu={carePlans.menu} todayMenu={todayMenu} />
-
-      {/* Coach pediátrico de sueño — solo en modo madrugada (22-06 AR).
-          Lee la situación del bebé y devuelve diagnóstico + sugerencia.
-          La card cachea el resultado 30min en localStorage para no
-          quemar tokens si la familia abre la app varias veces. */}
-      {lateNight && (
-        <div className="animate-stagger-up" style={{ animationDelay: '60ms' }}>
-          <NightCoachCard childId={child.id as string} />
-        </div>
-      )}
-
-      {/* HOY — resumen del día y línea de tiempo compacta (tocar edita,
-          deslizar borra). */}
-      <section className="flex flex-col gap-3" aria-labelledby="hoy">
-        <div className="flex items-baseline justify-between gap-2 px-1">
-          <h2
-            id="hoy"
-            className="font-medium text-[10.5px] text-muted-foreground/80 uppercase tracking-[0.22em]"
-          >
-            Hoy
-          </h2>
-          <Link
-            href={'/timeline' as Route}
-            className="font-medium text-primary text-sm hover:underline"
-          >
-            Ver todo
-          </Link>
-        </div>
-        <dl className="grid grid-cols-3 gap-2">
-          <SummaryStat
-            tone="feed"
-            label="Tomas"
-            value={String(todaySummary.feeding)}
-            detail={todayMl > 0 ? `${todayMl} ml` : null}
+      {/* BENTO — en el celu, 2 columnas; en la compu, 4. Cada bloque ocupa
+          lo que pesa: "Ahora" es el más grande, las cifras del día van en
+          tiles de color y lo secundario se acomoda de a pares. */}
+      <div className="grid grid-flow-dense grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        {/* AHORA — el estado de Salu y la acción que más probablemente toque. */}
+        <div className="col-span-2 lg:row-span-2">
+          <NowCard
+            activeSleep={activeSleep}
+            lastWokeUpAt={lastClosedSleepAt}
+            lastFeeding={lastFeedingAt ? { at: lastFeedingAt, detail: lastFeedingDetail } : null}
+            nextFeedingLabel={predictedNextFeedingLabel}
+            wakeWindow={wakeWindowFor(ageDays)}
+            renderedAt={renderedAt}
           />
-          <SummaryStat
-            tone="diaper"
-            label="Pañales"
-            value={String(todaySummary.diaper)}
-            detail={null}
+        </div>
+
+        {/* HOY EN NÚMEROS */}
+        <StatTile
+          tone="feed"
+          label="Tomas hoy"
+          value={String(todaySummary.feeding)}
+          detail={todayMl > 0 ? `${todayMl} ml en total` : 'Ninguna todavía'}
+          weekly={weeklyAvg.feeding}
+          className="row-span-2"
+          tall
+        />
+        <StatTile
+          tone="diaper"
+          label="Pañales"
+          value={String(todaySummary.diaper)}
+          detail={null}
+          weekly={weeklyAvg.diaper}
+        />
+        <StatTile
+          tone="sleep"
+          label="Sueño"
+          value={formatHours(todaySleepHours)}
+          detail={
+            todaySummary.sleep > 0
+              ? `${todaySummary.sleep} ${todaySummary.sleep === 1 ? 'vez' : 'veces'}`
+              : null
+          }
+          weekly={null}
+        />
+
+        {/* ANOTAR — tomas y pañales a un toque, con "Deshacer". */}
+        <div className="col-span-2 lg:col-span-4">
+          <LogDock
+            feedingPresets={feedingPresets}
+            lastFeedingAt={lastFeedingAt}
+            lastDiaperAt={lastDiaperAt}
+            solids={solidsDock}
+            renderedAt={renderedAt}
           />
-          <SummaryStat
-            tone="sleep"
-            label="Sueño"
-            value={formatHours(todaySleepHours)}
-            detail={
-              todaySummary.sleep > 0
-                ? `${todaySummary.sleep} ${todaySummary.sleep === 1 ? 'vez' : 'veces'}`
-                : null
+        </div>
+
+        {/* RUTINA y REMEDIOS — lado a lado en la compu. */}
+        <div className={dailyMeds.length > 0 ? 'col-span-2' : 'col-span-2 lg:col-span-4'}>
+          <RoutineTodayCard moment={routineNow} menu={carePlans.menu} todayMenu={todayMenu} />
+        </div>
+        {dailyMeds.length > 0 && (
+          <div className="col-span-2">
+            <DailyMedsCard items={dailyMeds} />
+          </div>
+        )}
+
+        {/* Coach pediátrico de sueño — solo en modo madrugada (22-06 AR). */}
+        {lateNight && (
+          <div
+            className="col-span-2 animate-stagger-up lg:col-span-4"
+            style={{ animationDelay: '60ms' }}
+          >
+            <NightCoachCard childId={child.id as string} />
+          </div>
+        )}
+
+        {/* HOY — línea de tiempo compacta (tocar edita, deslizar borra). */}
+        <section className="col-span-2 flex flex-col gap-3 lg:col-span-4" aria-labelledby="hoy">
+          <div className="flex items-baseline justify-between gap-2 px-1">
+            <h2 id="hoy" className="font-display text-foreground text-xl">
+              Lo último
+            </h2>
+            <Link
+              href={'/timeline' as Route}
+              className="font-medium text-primary text-sm hover:underline"
+            >
+              Ver todo
+            </Link>
+          </div>
+          <RecentEventsGrouped
+            rows={recents}
+            emptyState={
+              <Card className="items-center gap-3 p-8 text-center">
+                <div className="text-primary">
+                  <TimelineEmptyIllustration size={120} />
+                </div>
+                <p className="max-w-xs text-muted-foreground text-sm leading-relaxed">
+                  Todavía no hay registros. Anotá la primera toma con los botones de arriba, o
+                  decísela a SalustIA y ella la guarda por vos.
+                </p>
+              </Card>
             }
           />
-        </dl>
-        <RecentEventsGrouped
-          rows={recents}
-          emptyState={
-            <Card className="items-center gap-3 p-8 text-center">
-              <div className="text-primary">
-                <TimelineEmptyIllustration size={120} />
+        </section>
+
+        {/* Lo secundario: de madrugada se oculta para que la pantalla sea
+            mínima y no encandile con información. */}
+        {!lateNight && (
+          <>
+            {/* Resumen del día con IA */}
+            <div className="col-span-2 animate-stagger-up" style={{ animationDelay: '120ms' }}>
+              <DailySummaryCard childId={child.id as string} todayEventCount={totalEventsToday} />
+            </div>
+
+            {/* Cómo va el día — comparado contra rangos AAP por edad. */}
+            {expectations && (
+              <div className="col-span-2">
+                <ExpectationsCard
+                  expectations={expectations}
+                  todayCounts={{
+                    feedingsCount: todaySummary.feeding,
+                    diapersCount: todaySummary.diaper,
+                    sleepHours: todaySleepHours,
+                  }}
+                  weeklyAverage={weeklyAvg}
+                  feedingTrigger={
+                    <FeedingQuickAdd
+                      trigger={
+                        <Button type="button" size="xs" variant="ghost" aria-label="Anotar toma">
+                          <Plus className="size-3.5" aria-hidden />
+                        </Button>
+                      }
+                    />
+                  }
+                  diaperTrigger={
+                    <DiaperQuickAdd
+                      trigger={
+                        <Button type="button" size="xs" variant="ghost" aria-label="Anotar pañal">
+                          <Plus className="size-3.5" aria-hidden />
+                        </Button>
+                      }
+                    />
+                  }
+                  sleepTrigger={
+                    <SleepQuickAdd
+                      trigger={
+                        <Button type="button" size="xs" variant="ghost" aria-label="Anotar sueño">
+                          <Plus className="size-3.5" aria-hidden />
+                        </Button>
+                      }
+                    />
+                  }
+                />
               </div>
-              <p className="max-w-xs text-muted-foreground text-sm leading-relaxed">
-                Todavía no hay registros. Anotá la primera toma con los botones de arriba, o
-                decísela a SalustIA y ella la guarda por vos.
-              </p>
-            </Card>
-          }
-        />
-      </section>
+            )}
 
-      {/* Lo secundario: de madrugada se oculta para que la pantalla sea
-          mínima (Ahora, Anotar, Hoy) y no encandile con información. */}
-      {!lateNight && (
-        <>
-          {/* Resumen del día con IA */}
-          <div className="animate-stagger-up" style={{ animationDelay: '120ms' }}>
-            <DailySummaryCard childId={child.id as string} todayEventCount={totalEventsToday} />
-          </div>
-
-          {/* Cómo va el día — comparado contra rangos AAP por edad. La sección
-          arma triggers chicos para que cada barra abra el QuickAdd
-          correspondiente con un toque. */}
-          {expectations && (
-            <ExpectationsCard
-              expectations={expectations}
-              todayCounts={{
-                feedingsCount: todaySummary.feeding,
-                diapersCount: todaySummary.diaper,
-                sleepHours: todaySleepHours,
-              }}
-              weeklyAverage={weeklyAvg}
-              feedingTrigger={
-                <FeedingQuickAdd
-                  trigger={
-                    <Button type="button" size="xs" variant="ghost" aria-label="Anotar toma">
-                      <Plus className="size-3.5" aria-hidden />
-                    </Button>
-                  }
+            {/* Próximos controles (vencidos + 14 días) */}
+            {upcomingMilestones && upcomingMilestones.length > 0 && (
+              <div className="col-span-2 animate-stagger-up" style={{ animationDelay: '135ms' }}>
+                <UpcomingControlsCard
+                  rows={(upcomingMilestones as Array<Record<string, unknown>>).map((m) => ({
+                    id: m.id as string,
+                    title: m.title as string,
+                    category: m.category as MilestoneCategory,
+                    due_at: (m.due_at as string | null) ?? null,
+                    completed_at: (m.completed_at as string | null) ?? null,
+                  }))}
                 />
-              }
-              diaperTrigger={
-                <DiaperQuickAdd
-                  trigger={
-                    <Button type="button" size="xs" variant="ghost" aria-label="Anotar pañal">
-                      <Plus className="size-3.5" aria-hidden />
-                    </Button>
-                  }
-                />
-              }
-              sleepTrigger={
-                <SleepQuickAdd
-                  trigger={
-                    <Button type="button" size="xs" variant="ghost" aria-label="Anotar sueño">
-                      <Plus className="size-3.5" aria-hidden />
-                    </Button>
-                  }
-                />
-              }
-            />
-          )}
+              </div>
+            )}
 
-          {/* Próximos controles (vencidos + 14 días) */}
-          {upcomingMilestones && upcomingMilestones.length > 0 && (
-            <div className="animate-stagger-up" style={{ animationDelay: '135ms' }}>
-              <UpcomingControlsCard
-                rows={(upcomingMilestones as Array<Record<string, unknown>>).map((m) => ({
-                  id: m.id as string,
-                  title: m.title as string,
-                  category: m.category as MilestoneCategory,
-                  due_at: (m.due_at as string | null) ?? null,
-                  completed_at: (m.completed_at as string | null) ?? null,
-                }))}
-              />
-            </div>
-          )}
+            {/* Actividad por miembro */}
+            {todayActivity.length > 0 && (
+              <div className="col-span-2 animate-stagger-up" style={{ animationDelay: '255ms' }}>
+                <FamilyActivityCard activity={todayActivity} />
+              </div>
+            )}
 
-          {/* Actividad por miembro */}
-          {todayActivity.length > 0 && (
-            <div className="animate-stagger-up" style={{ animationDelay: '255ms' }}>
-              <FamilyActivityCard activity={todayActivity} />
-            </div>
-          )}
-
-          {/* Compartir el día con la familia extendida — texto + foto del
-          día. Usa Web Share API en mobile, fallback a copy en desktop.
-          Se oculta:
-            - En madrugada (compartir a las 3am es raro y rompe el
-              "modo silencioso").
-            - Si no hay eventos del día (no hay nada que compartir). */}
-          {totalEventsToday > 0 && <ShareDayCard initial={shareSnapshot} />}
-        </>
-      )}
+            {/* Compartir el día con la familia extendida. */}
+            {totalEventsToday > 0 && (
+              <div className="col-span-2">
+                <ShareDayCard initial={shareSnapshot} />
+              </div>
+            )}
+          </>
+        )}
+      </div>
     </div>
   );
 }
 
 const STAT_TONES = {
-  feed: 'bg-feed-soft text-feed-foreground',
-  diaper: 'bg-diaper-soft text-diaper-foreground',
-  sleep: 'bg-sleep-soft text-sleep-foreground',
+  feed: { tile: 'bg-feed-soft text-feed-foreground', icon: 'bg-feed/20', Icon: Milk },
+  diaper: { tile: 'bg-diaper-soft text-diaper-foreground', icon: 'bg-diaper/20', Icon: Droplets },
+  sleep: { tile: 'bg-sleep-soft text-sleep-foreground', icon: 'bg-sleep/20', Icon: Moon },
 } as const;
 
-function SummaryStat({
+/** Tile del bento con una cifra del día, de punta a punta en su color. */
+function StatTile({
   tone,
   label,
   value,
   detail,
+  weekly,
+  tall = false,
+  className,
 }: {
   tone: keyof typeof STAT_TONES;
   label: string;
   value: string;
   detail: string | null;
+  /** Promedio por día de la última semana, para comparar. */
+  weekly: number | null;
+  tall?: boolean;
+  className?: string;
 }) {
+  const { tile, icon, Icon } = STAT_TONES[tone];
   return (
-    <div className={`flex flex-col gap-0.5 rounded-2xl px-3 py-2.5 ${STAT_TONES[tone]}`}>
-      <dt className="font-medium text-[11px] uppercase tracking-wider opacity-75">{label}</dt>
-      <dd className="font-display text-2xl tabular-nums leading-tight">{value}</dd>
-      {detail && <dd className="text-xs opacity-75">{detail}</dd>}
-    </div>
+    <Link
+      href={'/timeline' as Route}
+      className={cn(
+        'group relative flex min-h-[8.5rem] flex-col justify-between gap-3 overflow-hidden rounded-[1.75rem] p-4 transition-transform active:scale-[0.98] sm:p-5',
+        tile,
+        className,
+      )}
+    >
+      <div
+        aria-hidden
+        className={cn(
+          '-right-10 -bottom-10 pointer-events-none absolute size-32 rounded-full opacity-60 blur-2xl',
+          icon,
+        )}
+      />
+      <span className="relative flex items-center gap-2">
+        <span className={cn('grid size-8 place-items-center rounded-full', icon)}>
+          <Icon className="size-4" aria-hidden />
+        </span>
+        <span className="font-medium text-xs uppercase tracking-[0.14em] opacity-80">{label}</span>
+      </span>
+      <span className="relative flex flex-col gap-1">
+        <span
+          className={cn(
+            'font-display tabular-nums leading-none',
+            tall ? 'text-[4.5rem] sm:text-[5.5rem]' : 'text-[2.75rem]',
+          )}
+        >
+          {value}
+        </span>
+        {detail && <span className="text-xs opacity-75">{detail}</span>}
+        {weekly !== null && weekly > 0 && (
+          <span className="text-xs opacity-60">
+            Promedio semanal: {weekly.toLocaleString('es-AR', { maximumFractionDigits: 1 })}
+          </span>
+        )}
+      </span>
+    </Link>
   );
 }
 

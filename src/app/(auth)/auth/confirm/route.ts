@@ -25,13 +25,21 @@ export async function GET(request: NextRequest) {
     | 'email'
     | null;
   const next = searchParams.get('next') ?? '/home';
+  // Con la plantilla de mail por defecto de Supabase ({{ .ConfirmationURL }})
+  // el link no trae token_hash: Supabase verifica de su lado y vuelve acá con
+  // `?code=` (PKCE). Ese código solo se puede canjear en el mismo navegador
+  // que pidió el mail; la plantilla con token_hash anda en cualquiera.
+  const code = searchParams.get('code');
 
-  if (!tokenHash || !type) {
+  if (!code && (!tokenHash || !type)) {
     return NextResponse.redirect(`${origin}/login?error=confirm_invalid_link`);
   }
 
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
+  const { data, error } =
+    tokenHash && type
+      ? await supabase.auth.verifyOtp({ type, token_hash: tokenHash })
+      : await supabase.auth.exchangeCodeForSession(code as string);
 
   if (error) {
     return NextResponse.redirect(`${origin}/login?error=confirm_failed`);

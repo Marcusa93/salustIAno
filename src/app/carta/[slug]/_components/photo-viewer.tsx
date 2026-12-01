@@ -86,7 +86,7 @@ export function PhotoViewerProvider({
           <Dialog.Backdrop className="fixed inset-0 z-[60] bg-carta-night/95 backdrop-blur-sm transition-opacity duration-300 data-ending-style:opacity-0 data-starting-style:opacity-0" />
           <Dialog.Popup
             onKeyDown={onKeyDown}
-            className="fixed inset-0 z-[61] flex flex-col text-carta-night-foreground outline-none transition-opacity duration-300 data-ending-style:opacity-0 data-starting-style:opacity-0"
+            className="letter-serif fixed inset-0 z-[61] flex flex-col text-carta-night-foreground outline-none transition-opacity duration-300 data-ending-style:opacity-0 data-starting-style:opacity-0"
           >
             <Dialog.Title className="sr-only">Fotos de los primeros meses</Dialog.Title>
             <div className="flex items-center justify-between px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)]">

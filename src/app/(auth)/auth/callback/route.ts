@@ -1,13 +1,20 @@
+import { ensureFamilyForUser } from '@/lib/bootstrap-family';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 import { type NextRequest, NextResponse } from 'next/server';
 
+/** Una cuenta recién creada por Google sin familia es de alguien no invitado. */
+const FRESH_ACCOUNT_MS = 10 * 60 * 1000;
+
 /**
- * Callback de OAuth (cuando se sume un provider tipo Google o GitHub) y
- * de magic link. Supabase devuelve `?code=<authcode>` que canjeamos por
- * sesión vía `exchangeCodeForSession`.
+ * Vuelta del login con Google (y de cualquier link con `?code=`). Canjea el
+ * código por la sesión con `exchangeCodeForSession`.
  *
- * No usado por el flow email + password actual (ese va por /auth/confirm
- * con verifyOtp). Lo dejamos cableado por si se suma OAuth más adelante.
+ * Salu es solo por invitación: si la cuenta no tiene familia, se cierra la
+ * sesión y se vuelve al login con un aviso. Si además la cuenta la acaba de
+ * crear Google (alguien que no estaba invitado), se borra para no acumular
+ * usuarios sueltos. Las cuentas de la familia con el mismo mail verificado
+ * quedan vinculadas solas por Supabase: entran a su cuenta de siempre.
  */
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
@@ -19,10 +26,27 @@ export async function GET(request: NextRequest) {
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.exchangeCodeForSession(code);
+  const { data, error } = await supabase.auth.exchangeCodeForSession(code);
 
-  if (error) {
+  if (error || !data.user) {
     return NextResponse.redirect(`${origin}/login?error=callback_failed`);
+  }
+
+  const groupId = await ensureFamilyForUser(data.user.id);
+  if (!groupId) {
+    await supabase.auth.signOut();
+    const user = data.user;
+    const identities = user.identities ?? [];
+    const onlyGoogle = identities.length > 0 && identities.every((i) => i.provider === 'google');
+    const fresh = Date.now() - new Date(user.created_at).getTime() < FRESH_ACCOUNT_MS;
+    if (onlyGoogle && fresh) {
+      try {
+        await createAdminClient().auth.admin.deleteUser(user.id);
+      } catch (err) {
+        console.error('[auth/callback] no se pudo borrar la cuenta sin familia:', err);
+      }
+    }
+    return NextResponse.redirect(`${origin}/login?error=no_family`);
   }
 
   const safeNext = next.startsWith('/') && !next.startsWith('//') ? next : '/home';

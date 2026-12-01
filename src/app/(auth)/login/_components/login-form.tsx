@@ -10,21 +10,31 @@ import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { loginAction } from '../actions';
+import { GoogleButton } from './google-button';
 
 const ERROR_PARAM_MESSAGES: Record<string, string> = {
   callback_failed: 'No pudimos confirmar la sesión. Probá entrar de nuevo.',
   callback_missing_code: 'Link de confirmación inválido. Probá entrar de nuevo.',
   confirm_invalid_link: 'El link del mail venció o es inválido. Probá entrar.',
   confirm_failed: 'No pudimos confirmar tu mail. Probá generar uno nuevo.',
+  no_family:
+    'Esa cuenta no está en la familia de Salu. Entrá con el mail con el que te sumaron, o pedile a un admin que te invite.',
 };
 
 interface LoginFormProps {
   next?: string;
   errorParam?: string;
   confirmedPending?: boolean;
+  /** Se muestra solo si Google está activado en Supabase. */
+  googleEnabled?: boolean;
 }
 
-export function LoginForm({ next, errorParam, confirmedPending = false }: LoginFormProps) {
+export function LoginForm({
+  next,
+  errorParam,
+  confirmedPending = false,
+  googleEnabled = false,
+}: LoginFormProps) {
   const {
     register,
     handleSubmit,
@@ -59,6 +69,16 @@ export function LoginForm({ next, errorParam, confirmedPending = false }: LoginF
         <div className="rounded-md border border-destructive/30 bg-destructive/5 p-4 text-destructive text-sm">
           {ERROR_PARAM_MESSAGES[errorParam]}
         </div>
+      )}
+
+      {googleEnabled && (
+        <>
+          <GoogleButton next={next} />
+          <div className="flex items-center gap-3 text-muted-foreground text-xs">
+            <span className="h-px flex-1 bg-border" />o con tu mail
+            <span className="h-px flex-1 bg-border" />
+          </div>
+        </>
       )}
 
       <FormField

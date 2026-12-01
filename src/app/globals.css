@@ -8,9 +8,12 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-fraunces), "Newsreader", Georgia, serif;
+  /* Títulos y cifras: Bricolage en la app, Fraunces en las cartas
+     (`.letter-serif` cambia --font-brand). */
+  --font-display: var(--font-brand);
+  --font-display--font-variation-settings: var(--font-brand-variation);
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-fraunces);
+  --font-heading: var(--font-brand);
   --font-hand: var(--font-caveat), "Segoe Print", cursive;
   --color-feed: var(--feed);
   --color-feed-soft: var(--feed-soft);
@@ -278,12 +281,24 @@
     @apply font-sans;
   }
 
+  :root {
+    --font-brand: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+    --font-brand-variation: "wght" 620;
+  }
+
+  /* Las cartas son piezas aparte: conservan la serif de siempre. */
+  .letter-serif {
+    --font-brand: var(--font-fraunces), "Newsreader", Georgia, serif;
+    --font-brand-variation: normal;
+  }
+
   h1,
   h2 {
-    font-family: var(--font-display);
+    font-family: var(--font-brand);
+    font-variation-settings: var(--font-brand-variation);
     font-optical-sizing: auto;
-    letter-spacing: -0.02em;
-    line-height: 1.15;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
   }
 
   h3,

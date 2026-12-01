@@ -13,7 +13,10 @@ interface Props {
 export function MainContent({ children }: Props) {
   return (
     <ViewTransition default="salu-page">
-      <main id="main" className="min-w-0 flex-1 py-8 pb-20 md:pb-8 print:py-0 print:pb-0">
+      <main
+        id="main"
+        className="min-w-0 flex-1 py-8 pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:pb-8 print:py-0 print:pb-0"
+      >
         {children}
       </main>
     </ViewTransition>

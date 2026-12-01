@@ -2,7 +2,7 @@ import { BackgroundMusic } from '@/components/salu/background-music';
 import { Toaster } from '@/components/ui/sonner';
 import type { Metadata, Viewport } from 'next';
 import { ThemeProvider } from 'next-themes';
-import { Fraunces, Geist, Geist_Mono } from 'next/font/google';
+import { Bricolage_Grotesque, Fraunces, Geist, Geist_Mono } from 'next/font/google';
 import type { ReactNode } from 'react';
 import './globals.css';
 
@@ -16,6 +16,16 @@ const geistMono = Geist_Mono({
   subsets: ['latin'],
 });
 
+// Títulos y cifras de la app (rediseño bento, 01/12/2026). Variable: peso,
+// ancho y tamaño óptico.
+const bricolage = Bricolage_Grotesque({
+  variable: '--font-bricolage',
+  subsets: ['latin'],
+  axes: ['opsz', 'wdth'],
+  display: 'swap',
+});
+
+// Las cartas (Día de la Madre, Tibu) siguen en serif: ver `.letter-serif`.
 const fraunces = Fraunces({
   variable: '--font-fraunces',
   subsets: ['latin'],
@@ -86,7 +96,7 @@ export default function RootLayout({
     <html
       lang="es"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} ${fraunces.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${bricolage.variable} ${fraunces.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
         <ThemeProvider
