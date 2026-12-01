@@ -65,7 +65,7 @@ export function InstallHint() {
   return (
     <output
       className={cn(
-        'fixed inset-x-2 bottom-[calc(env(safe-area-inset-bottom)+76px)] z-50 mx-auto max-w-sm',
+        'fixed inset-x-2 bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+76px)] z-50 mx-auto max-w-sm',
         'animate-stagger-up rounded-2xl border border-border/60 bg-card/95 p-3 shadow-lg backdrop-blur-md',
         'flex items-start gap-3 md:hidden',
       )}

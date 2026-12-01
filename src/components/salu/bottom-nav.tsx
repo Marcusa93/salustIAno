@@ -2,8 +2,8 @@
 
 import { cn } from '@/lib/utils';
 import { Baby, BookHeart, Home, ImageIcon, UtensilsCrossed } from 'lucide-react';
-import Link from 'next/link';
 import type { Route } from 'next';
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 // Bottom nav mobile: 5 ítems, los de uso diario. Comidas entró cuando
@@ -21,11 +21,13 @@ export function BottomNav() {
   const pathname = usePathname();
 
   return (
+    // Píldora flotante de vidrio (rediseño bento): no pega contra el borde y
+    // respeta el área segura del iPhone.
     <nav
-      className="fixed inset-x-0 bottom-0 z-40 border-border/60 border-t bg-background/80 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
+      className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 rounded-[1.75rem] bg-background/75 p-1.5 shadow-[0_18px_40px_-18px_var(--elevation)] ring-1 ring-foreground/[0.08] backdrop-blur-xl backdrop-saturate-150 md:hidden"
       aria-label="Navegación principal"
     >
-      <div className="flex">
+      <div className="flex gap-1">
         {items.map(({ href, label, icon: Icon }) => {
           const isActive =
             href === '/home'
@@ -37,24 +39,13 @@ export function BottomNav() {
               href={href as Route}
               aria-current={isActive ? 'page' : undefined}
               className={cn(
-                'group/bnav relative flex min-h-[52px] min-w-[44px] flex-1 flex-col items-center justify-center gap-0.5 px-1 py-2 font-medium text-[9px] tracking-wide transition-all duration-200 active:scale-95 sm:gap-1 sm:text-[10px]',
-                isActive ? 'text-primary' : 'text-muted-foreground hover:text-foreground',
+                'group/bnav relative flex min-h-[52px] min-w-[44px] flex-1 flex-col items-center justify-center gap-0.5 rounded-[1.35rem] px-1 py-1.5 font-medium text-[10px] tracking-wide transition-all duration-200 active:scale-95',
+                isActive
+                  ? 'bg-primary/12 text-primary'
+                  : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground',
               )}
             >
-              {isActive && (
-                <span
-                  aria-hidden
-                  className="-translate-x-1/2 absolute top-0 left-1/2 h-[3px] w-10 rounded-b-full bg-primary"
-                />
-              )}
-              <span
-                className={cn(
-                  'flex size-9 items-center justify-center rounded-full transition-all duration-200',
-                  isActive ? 'bg-primary/12 text-primary' : 'group-hover/bnav:bg-muted/50',
-                )}
-              >
-                <Icon className="size-5" aria-hidden />
-              </span>
+              <Icon className={cn('size-5', isActive && 'scale-110')} aria-hidden />
               {/* Label se oculta en pantallas muy chicas (<360px) para que
                   el ícono respire. En ≥360px se muestra normal. */}
               <span className="hidden truncate min-[360px]:inline">{label}</span>

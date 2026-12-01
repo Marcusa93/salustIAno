@@ -21,7 +21,7 @@ export default async function LetterPage({ params }: PageProps) {
   if (!result.ok) notFound();
 
   return (
-    <div className={caveat.variable}>
+    <div className={`${caveat.variable} letter-serif`}>
       <LetterExperience letter={result.letter} />
     </div>
   );

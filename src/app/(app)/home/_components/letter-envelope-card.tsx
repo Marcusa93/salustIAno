@@ -10,7 +10,7 @@ export function LetterEnvelopeCard({ slug }: { slug: string }) {
   return (
     <Link
       href={`/carta/${slug}` as Route}
-      className="group relative flex items-center gap-5 overflow-hidden rounded-2xl bg-carta-night px-6 py-5 text-carta-night-foreground shadow-[0_20px_40px_-24px_var(--carta-shadow)] outline-none transition-transform focus-visible:ring-4 focus-visible:ring-carta-glow/50 active:scale-[0.99]"
+      className="letter-serif group relative flex items-center gap-5 overflow-hidden rounded-2xl bg-carta-night px-6 py-5 text-carta-night-foreground shadow-[0_20px_40px_-24px_var(--carta-shadow)] outline-none transition-transform focus-visible:ring-4 focus-visible:ring-carta-glow/50 active:scale-[0.99]"
     >
       <span
         aria-hidden

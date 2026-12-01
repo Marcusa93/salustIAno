@@ -460,9 +460,10 @@ export default async function CuidarPage() {
             </span>
             <p className="text-muted-foreground text-sm leading-relaxed">{section.description}</p>
           </header>
-          <div className="grid gap-3 sm:grid-cols-2">
+          {/* Bento: la primera herramienta de cada área va más ancha. */}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {options.map((opt, idx) => (
-              <CuidarCard key={opt.title} option={opt} index={idx} />
+              <CuidarCard key={opt.title} option={opt} index={idx} featured={idx === 0} />
             ))}
           </div>
         </section>
@@ -471,49 +472,59 @@ export default async function CuidarPage() {
   );
 }
 
-function CuidarCard({ option, index }: { option: CuidarOption; index: number }) {
+function CuidarCard({
+  option,
+  index,
+  featured,
+}: {
+  option: CuidarOption;
+  index: number;
+  featured: boolean;
+}) {
   const { Icon } = option;
   const delay = `${60 + index * 40}ms`;
   return (
     <Link
       href={option.href}
-      className="animate-stagger-up rounded-2xl outline-none transition-transform duration-150 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 active:scale-[0.97]"
+      className={cn(
+        'animate-stagger-up rounded-[1.75rem] outline-none transition-transform duration-150 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 active:scale-[0.97]',
+        featured && 'col-span-2',
+      )}
       style={{ animationDelay: delay }}
     >
       <Card
         className={cn(
-          'group/cuidar relative flex h-full flex-col gap-3 overflow-hidden border-border/60 bg-gradient-to-br from-card to-card/40 p-4 transition-all duration-300',
-          'hover:-translate-y-1 hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5',
+          'group/cuidar relative flex h-full min-h-[9.5rem] flex-col justify-between gap-4 overflow-hidden rounded-[1.75rem] p-4 transition-all duration-300 sm:p-5',
+          featured ? 'bg-primary/[0.07] ring-primary/15' : '',
+          'hover:-translate-y-0.5 hover:shadow-lg hover:shadow-primary/5',
         )}
       >
-        <div className="flex items-start gap-3">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary ring-1 ring-primary/10 transition-all duration-300 group-hover/cuidar:scale-110 group-hover/cuidar:bg-primary/15">
+        <div className="flex items-start justify-between gap-2">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/12 text-primary transition-transform duration-300 group-hover/cuidar:scale-105">
             <Icon className="size-5" aria-hidden />
           </span>
-          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="font-display font-medium text-base text-foreground leading-snug tracking-tight">
-                {option.title}
-              </h2>
-              {option.badge && (
-                <span className="inline-flex items-center rounded-full border border-accent/40 bg-accent/40 px-2 py-0.5 font-medium text-[10px] text-accent-foreground uppercase tracking-wider">
-                  {option.badge}
-                </span>
-              )}
-            </div>
-            <p className="line-clamp-2 text-muted-foreground text-xs leading-relaxed">
-              {option.description}
-            </p>
-          </div>
+          {option.badge && (
+            <span className="inline-flex items-center rounded-full bg-accent px-2 py-0.5 font-medium text-[10px] text-accent-foreground uppercase tracking-wider">
+              {option.badge}
+            </span>
+          )}
         </div>
-        {option.microInfo && (
-          <div className="mt-auto flex items-center gap-2 border-border/40 border-t pt-2.5">
-            <span className="size-1.5 shrink-0 rounded-full bg-primary/60" aria-hidden />
-            <span className="line-clamp-1 font-medium text-foreground/90 text-xs">
+        <div className="flex flex-col gap-1">
+          <h2 className="font-display text-foreground text-lg leading-tight">{option.title}</h2>
+          <p
+            className={cn(
+              'text-muted-foreground text-xs leading-relaxed',
+              featured ? 'line-clamp-2' : 'line-clamp-2 max-sm:hidden',
+            )}
+          >
+            {option.description}
+          </p>
+          {option.microInfo && (
+            <span className="mt-1 line-clamp-1 font-medium text-foreground/80 text-xs">
               {option.microInfo}
             </span>
-          </div>
-        )}
+          )}
+        </div>
       </Card>
     </Link>
   );

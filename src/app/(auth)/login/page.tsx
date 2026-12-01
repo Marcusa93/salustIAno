@@ -1,3 +1,4 @@
+import { isGoogleAuthEnabled } from '@/lib/supabase/auth-providers';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { LoginForm } from './_components/login-form';
@@ -11,7 +12,7 @@ interface LoginPageProps {
 }
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
-  const params = await searchParams;
+  const [params, googleEnabled] = await Promise.all([searchParams, isGoogleAuthEnabled()]);
 
   return (
     <div className="flex flex-col gap-7">
@@ -31,6 +32,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         next={params.next}
         errorParam={params.error}
         confirmedPending={params.confirmed === 'pending'}
+        googleEnabled={googleEnabled}
       />
 
       <p className="text-muted-foreground text-sm">

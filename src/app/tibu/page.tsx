@@ -28,7 +28,7 @@ export default async function TibuLetterPage() {
   if (!result.ok) notFound();
 
   return (
-    <div className={caveat.variable}>
+    <div className={`${caveat.variable} letter-serif`}>
       <LetterExperience letter={result.letter} />
     </div>
   );
