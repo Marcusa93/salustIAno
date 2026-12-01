@@ -21,8 +21,8 @@ const envSchema = z.object({
   // Alexa Skill: applicationId de la Skill de Salu (Developer Console). Si está
   // seteada, el endpoint /api/alexa rechaza requests de otras skills.
   ALEXA_SKILL_ID: z.string().min(1).optional(),
-  // Cron secret — Vercel lo inyecta automáticamente en las invocaciones de
-  // cron como `Authorization: Bearer <CRON_SECRET>`. Si no está seteado
+  // Cron secret — el cron de la VPS lo manda como `Authorization: Bearer
+  // <CRON_SECRET>` (ver deploy/vps/salustiano.cron). Si no está seteado
   // (dev local), el endpoint acepta cualquier request.
   CRON_SECRET: z.string().min(1).optional(),
 });

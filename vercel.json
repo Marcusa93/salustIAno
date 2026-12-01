@@ -1,8 +1,9 @@
 {
-  "crons": [
+  "redirects": [
     {
-      "path": "/api/cron/reminder",
-      "schedule": "0 21 * * *"
+      "source": "/:path*",
+      "destination": "https://salu.marcorossi.com.ar/:path*",
+      "permanent": false
     }
   ]
 }

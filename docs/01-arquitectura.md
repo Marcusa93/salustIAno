@@ -24,8 +24,8 @@ La selección busca un equilibrio entre productividad de un solo desarrollador, 
 - **Backend y datos:** Supabase, que provee Auth, Postgres con Row Level Security, Storage y Edge Functions.
 - **IA:** OpenRouter como capa de abstracción sobre proveedores de modelos. Esta decisión evita atarse a un proveedor específico —Anthropic, OpenAI, Google— y permite mezclar modelos según tarea: chicos y baratos para resúmenes, grandes para creación.
 - **Búsqueda semántica futura:** extensión `pgvector` de Postgres activada desde el inicio aunque no se use de inmediato.
-- **Tareas en segundo plano:** `pg_cron` y Vercel Cron en una primera etapa, sin sumar infraestructura nueva.
-- **Deploy:** Vercel para la web; PWA con instalación en pantalla principal y soporte offline básico para carga rápida sin conexión.
+- **Tareas en segundo plano:** `pg_cron` en Supabase y el cron de la VPS (`/etc/cron.d/salustiano`).
+- **Deploy:** la web corre en la VPS en `salu.marcorossi.com.ar` desde el 01/12/2026 (antes Vercel; ver `deploy/vps/README.md` y la decisión 0017); PWA con instalación en pantalla principal y soporte offline básico para carga rápida sin conexión.
 
 ## Modelo de datos
 
