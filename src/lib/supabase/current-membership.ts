@@ -8,6 +8,8 @@ export interface CurrentMembership {
   userId: string;
   role: FamilyRole;
   familyGroupId: string;
+  /** Está en family_expense_viewers: ve y carga los gastos. */
+  canViewExpenses: boolean;
 }
 
 /**
@@ -26,5 +28,17 @@ export const getCurrentMembership = cache(async (): Promise<CurrentMembership | 
     .is('deleted_at', null)
     .maybeSingle();
   if (!data) return null;
-  return { userId: userData.user.id, role: data.role, familyGroupId: data.family_group_id };
+  // Si la tabla todavía no existe (migración sin aplicar), nadie ve gastos.
+  const { data: viewer } = await supabase
+    .from('family_expense_viewers')
+    .select('user_id')
+    .eq('family_group_id', data.family_group_id)
+    .eq('user_id', userData.user.id)
+    .maybeSingle();
+  return {
+    userId: userData.user.id,
+    role: data.role,
+    familyGroupId: data.family_group_id,
+    canViewExpenses: Boolean(viewer),
+  };
 });

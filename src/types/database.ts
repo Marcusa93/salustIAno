@@ -546,6 +546,32 @@ export type Database = {
           },
         ];
       };
+      family_expense_viewers: {
+        Row: {
+          created_at: string;
+          family_group_id: string;
+          user_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          family_group_id: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          family_group_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'family_expense_viewers_family_group_id_fkey';
+            columns: ['family_group_id'];
+            isOneToOne: false;
+            referencedRelation: 'family_groups';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       family_expenses: {
         Row: {
           amount: number;
@@ -1607,6 +1633,10 @@ export type Database = {
       };
       is_family_admin: { Args: { p_family_group_id: string }; Returns: boolean };
       is_family_caregiver_or_admin: {
+        Args: { p_family_group_id: string };
+        Returns: boolean;
+      };
+      can_view_expenses: {
         Args: { p_family_group_id: string };
         Returns: boolean;
       };
