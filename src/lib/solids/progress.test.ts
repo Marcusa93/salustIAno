@@ -269,6 +269,36 @@ describe('suggestNext', () => {
     expect(suggestions.some((s) => s.tag === 'alergeno')).toBe(false);
     expect(allergenHold).toMatch(/pediatra/);
   });
+
+  it('una reacción a un alérgeno frena los demás aunque haya pasado tiempo', () => {
+    const meals = [
+      meal('2026-09-20T13:00:00Z', ['zapallo', 'carne', 'batata', 'palta']),
+      meal('2026-09-25T13:00:00Z', [{ key: 'huevo', reaction: 'strong' }]),
+    ];
+    const { suggestions, allergenHold } = suggestNext(meals, summarizeFoods(meals), {
+      ageMonths: 8,
+      now: NOW,
+      limit: 10,
+    });
+    expect(suggestions.some((s) => s.tag === 'alergeno')).toBe(false);
+    expect(suggestions.some((s) => (s.food.allergens ?? []).length > 0)).toBe(false);
+    expect(allergenHold).toBe(
+      'Tuvo una reacción con huevo: antes de sumar otro alérgeno, consultá con la pediatra cómo seguir.',
+    );
+  });
+
+  it('una reacción vieja a algo que no es alérgeno no frena los alérgenos', () => {
+    const meals = [
+      meal('2026-09-20T13:00:00Z', ['zapallo', 'carne', 'batata', 'palta']),
+      meal('2026-09-25T13:00:00Z', [{ key: 'lentejas', reaction: 'mild' }]),
+    ];
+    const { suggestions, allergenHold } = suggestNext(meals, summarizeFoods(meals), {
+      ageMonths: 8,
+      now: NOW,
+    });
+    expect(allergenHold).toBeNull();
+    expect(suggestions.some((s) => s.tag === 'alergeno')).toBe(true);
+  });
 });
 
 describe('días y hierro', () => {

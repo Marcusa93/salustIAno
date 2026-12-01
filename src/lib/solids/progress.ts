@@ -444,12 +444,16 @@ export function suggestNext(
   }
 
   // 3. Un alérgeno nuevo, de a uno por vez y cuando ya probó algunas cosas.
-  let allergenHold: string | null = null;
-  if (tried.size >= 3) {
+  // Si alguna vez reaccionó a un alérgeno, no sugerimos ninguno más: con una
+  // alergia (sobre todo al huevo) la pediatra decide cómo y cuándo seguir.
+  const statuses = allergenStatuses(meals, now);
+  const reactedAllergens = statuses.filter((s) => s.state === 'reaction');
+  let allergenHold: string | null =
+    reactedAllergens.length > 0 ? reactedAllergenHold(reactedAllergens) : null;
+  if (!allergenHold && tried.size >= 3) {
     const recentReaction = meals.some(
       (m) => daysBetween(m.occurredAt, now) <= 14 && m.tastings.some((t) => t.reaction !== 'none'),
     );
-    const statuses = allergenStatuses(meals, now);
     const justStarted = statuses.some(
       (s) => s.firstAt !== null && daysBetween(s.firstAt, now) < 3 && s.state !== 'reaction',
     );
@@ -500,6 +504,14 @@ export function suggestNext(
   }
 
   return { suggestions: picks, allergenHold };
+}
+
+/** "Tuvo una reacción con huevo: …" para frenar los alérgenos nuevos. */
+function reactedAllergenHold(reacted: readonly AllergenStatus[]): string {
+  const names = reacted.map((s) => s.label.toLowerCase());
+  const list =
+    names.length > 1 ? `${names.slice(0, -1).join(', ')} y ${names.at(-1)}` : (names[0] ?? '');
+  return `Tuvo una reacción con ${list}: antes de sumar otro alérgeno, consultá con la pediatra cómo seguir.`;
 }
 
 function starterRank(key: string): number {
