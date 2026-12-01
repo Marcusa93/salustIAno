@@ -36,6 +36,7 @@ function toRow(input: ExpenseInput) {
   if (amount === null) return { error: 'Poné un monto mayor a cero.' } as const;
   return {
     row: {
+      kind: parsed.data.kind,
       category: parsed.data.category,
       amount,
       spent_on: parsed.data.spent_on,

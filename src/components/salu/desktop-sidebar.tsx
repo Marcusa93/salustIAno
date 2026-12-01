@@ -26,7 +26,7 @@ const items = [
 ] as const;
 
 /** Solo para quienes ven los gastos (family_expense_viewers). */
-const adminItems = [{ href: '/gastos', label: 'Gastos', icon: Wallet }] as const;
+const adminItems = [{ href: '/gastos', label: 'Finanzas', icon: Wallet }] as const;
 
 export function DesktopSidebar({ showExpenses = false }: { showExpenses?: boolean }) {
   const pathname = usePathname();

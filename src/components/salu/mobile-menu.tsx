@@ -38,7 +38,7 @@ const themeOptions = [
 ];
 
 /** Solo para quienes ven los gastos (family_expense_viewers). */
-const adminNavItems = [{ href: '/gastos', label: 'Gastos', icon: Wallet }] as const;
+const adminNavItems = [{ href: '/gastos', label: 'Finanzas', icon: Wallet }] as const;
 
 export function MobileMenu({ showExpenses = false }: { showExpenses?: boolean }) {
   const pathname = usePathname();
