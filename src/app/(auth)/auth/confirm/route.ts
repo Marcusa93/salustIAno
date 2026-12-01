@@ -1,4 +1,6 @@
 import { ensureFamilyForUser } from '@/lib/bootstrap-family';
+import { env } from '@/lib/env';
+import { publicOrigin } from '@/lib/public-origin';
 import { createClient } from '@/lib/supabase/server';
 import { type NextRequest, NextResponse } from 'next/server';
 
@@ -14,7 +16,9 @@ import { type NextRequest, NextResponse } from 'next/server';
  * mensaje de error en query.
  */
 export async function GET(request: NextRequest) {
-  const { searchParams, origin } = new URL(request.url);
+  const { searchParams } = new URL(request.url);
+  // No `new URL(request.url).origin`: detrás de Caddy da localhost.
+  const origin = publicOrigin(request, env.NEXT_PUBLIC_APP_URL);
   const tokenHash = searchParams.get('token_hash');
   const type = searchParams.get('type') as
     | 'signup'
