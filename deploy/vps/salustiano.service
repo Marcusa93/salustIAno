@@ -1,0 +1,40 @@
+# /etc/systemd/system/salustiano.service
+#
+# salustIAno (app familiar de Salu). Vivía en Vercel (salust-ia-no.vercel.app)
+# hasta el 01/12/2026. Mismo patrón que citify/oakland: next start detrás de Caddy.
+# El código corre desde /home/salustiano/current, un symlink a la release que
+# dejó salustiano-deploy.
+[Unit]
+Description=salustIAno (Next.js) — app familiar de Salu
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=salustiano
+Group=salustiano
+WorkingDirectory=/home/salustiano/current
+EnvironmentFile=/etc/salustiano/app.env
+Environment=PATH=/opt/node22/bin:/usr/local/bin:/usr/bin:/bin
+# UTC como en Vercel: el código de fechas y horas asume un servidor en UTC
+# (ver src/app/(app)/chat/actions.ts). No cambiar sin revisar eso.
+Environment=TZ=UTC
+Environment=NODE_OPTIONS=--max-http-header-size=65536
+ExecStart=/opt/node22/bin/node /home/salustiano/current/node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3200
+Restart=always
+RestartSec=5
+
+Nice=10
+CPUWeight=50
+IOWeight=50
+MemoryMax=1G
+MemoryHigh=768M
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/salustiano/releases
+
+[Install]
+WantedBy=multi-user.target

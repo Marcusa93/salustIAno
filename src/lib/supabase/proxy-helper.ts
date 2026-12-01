@@ -15,6 +15,10 @@ const PUBLIC_ROUTES = new Set<string>([
   // de sesión). Su seguridad la maneja el propio route handler (applicationId +
   // firma de Alexa), no el proxy — por eso va como público.
   '/api/alexa',
+  // Aviso diario: lo llama el cron de la VPS, sin cookie. El route handler exige
+  // `Authorization: Bearer <CRON_SECRET>`. Antes quedaba detrás del proxy y el
+  // cron recibía un 307 a /login, así que el aviso nunca corría.
+  '/api/cron/reminder',
 ]);
 
 const AUTH_ROUTES = new Set<string>(['/login', '/signup']);

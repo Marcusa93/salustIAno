@@ -1,0 +1,9 @@
+# /etc/cron.d/salustiano — tareas programadas de salustIAno en la VPS.
+# La VPS está en UTC.
+
+# Despliegue: cada 5 minutos se fija si main cambió; si no cambió, no hace nada.
+*/5 * * * * root /usr/local/bin/salustiano-deploy 2>&1 | systemd-cat -t salustiano-deploy
+
+# Aviso diario de las 18:00 de Argentina (21:00 UTC). Antes lo corría Vercel Cron.
+# El header con CRON_SECRET está en /etc/salustiano/cron.curlrc (root, 600).
+0 21 * * * root curl -fsS -m 120 -K /etc/salustiano/cron.curlrc http://127.0.0.1:3200/api/cron/reminder 2>&1 | systemd-cat -t salustiano-cron

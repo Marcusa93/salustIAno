@@ -15,7 +15,7 @@ function currentHourAr(): number {
   ).getHours();
 }
 
-/** Verifica el header de autorización del cron de Vercel. */
+/** Verifica el header de autorización del cron (ver deploy/vps/salustiano.cron). */
 function isAuthorized(request: Request): boolean {
   if (!env.CRON_SECRET) return true; // dev local sin secret configurado
   const auth = request.headers.get('Authorization');

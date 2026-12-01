@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+# Despliegue de salustIAno en la VPS (migrada de Vercel el 01/12/2026).
+#
+# Trae main de GitHub, compila en una carpeta nueva de releases/ y recién si el
+# build sale bien mueve el symlink `current` y reinicia el servicio. Si la app no
+# responde después del reinicio, vuelve sola a la release anterior. Un build roto
+# no tira abajo lo que está andando (igual que Vercel).
+#
+#   salustiano-deploy              despliega solo si main cambió (lo corre cron cada 5 min)
+#   salustiano-deploy --force      recompila main aunque no haya cambios
+#   salustiano-deploy --rollback   vuelve a la release anterior
+#
+# Logs: journalctl -t salustiano-deploy
+set -euo pipefail
+
+APP_USER=salustiano
+BASE=/home/salustiano
+REPO=$BASE/repo
+RELEASES=$BASE/releases
+CURRENT=$BASE/current
+ENV_FILE=/etc/salustiano/app.env
+SERVICE=salustiano.service
+PORT=3200
+BRANCH=main
+KEEP=3
+# Último commit intentado: si su build falló, no se reintenta cada 5 minutos.
+STATE=$BASE/.ultimo-intento
+export PATH=/opt/node22/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+exec 9>/run/lock/salustiano-deploy.lock
+flock -n 9 || { echo "Ya hay un despliegue en curso"; exit 0; }
+
+as_app() { runuser -u "$APP_USER" -- "$@"; }
+log() { echo "[$(date '+%F %T')] $*"; }
+
+switch_to() {
+  ln -sfn "$1" "$CURRENT.tmp"
+  mv -T "$CURRENT.tmp" "$CURRENT"
+  systemctl restart "$SERVICE"
+}
+
+healthy() {
+  for _ in $(seq 1 30); do
+    code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/login" || true)
+    case "$code" in 2??|3??) return 0 ;; esac
+    sleep 2
+  done
+  return 1
+}
+
+previous_release() {
+  local cur
+  cur=$(readlink -f "$CURRENT" 2>/dev/null || true)
+  ls -1d "$RELEASES"/*/ 2>/dev/null | sed 's:/$::' | sort | grep -B1 -x "$cur" | head -1 | grep -vx "$cur" || true
+}
+
+mode=${1:-}
+
+if [ "$mode" = "--rollback" ]; then
+  prev=$(previous_release)
+  [ -n "$prev" ] || { log "No hay release anterior"; exit 1; }
+  switch_to "$prev"
+  healthy && log "Rollback a $(basename "$prev")" || { log "Rollback hecho pero la app no responde"; exit 1; }
+  exit 0
+fi
+
+as_app git -C "$REPO" fetch --quiet origin "$BRANCH"
+sha=$(as_app git -C "$REPO" rev-parse "origin/$BRANCH")
+deployed=$(cat "$CURRENT/.sha" 2>/dev/null || true)
+attempted=$(cat "$STATE" 2>/dev/null || true)
+if [ "$mode" != "--force" ]; then
+  [ "$sha" = "$deployed" ] && exit 0
+  [ "$sha" = "$attempted" ] && exit 0
+fi
+echo "$sha" > "$STATE"
+
+id="$(date +%Y%m%d-%H%M%S)-${sha:0:7}"
+dir="$RELEASES/$id"
+log "Compilando $id ($(as_app git -C "$REPO" log -1 --format=%s "$sha"))"
+as_app mkdir -p "$dir"
+as_app bash -c "git -C '$REPO' archive '$sha' | tar -x -C '$dir'"
+echo "$sha" > "$dir/.sha"; chown "$APP_USER:$APP_USER" "$dir/.sha"
+
+if ! as_app bash -c "
+  set -euo pipefail
+  set -a; . '$ENV_FILE'; set +a
+  cd '$dir'
+  HUSKY=0 CI=1 pnpm install --frozen-lockfile --reporter=append-only
+  NODE_OPTIONS=--max-old-space-size=2048 nice -n 10 pnpm build
+"; then
+  log "BUILD FALLÓ en $id: sigue andando $(basename "$(readlink -f "$CURRENT" 2>/dev/null || echo ninguna)")"
+  rm -rf "$dir"
+  exit 1
+fi
+
+prev=$(readlink -f "$CURRENT" 2>/dev/null || true)
+switch_to "$dir"
+if healthy; then
+  log "Desplegado $id"
+else
+  log "La release $id no responde"
+  if [ -n "$prev" ] && [ -d "$prev" ]; then
+    switch_to "$prev"
+    log "Volví a $(basename "$prev")"
+  fi
+  exit 1
+fi
+
+# Limpieza: quedan las $KEEP más nuevas (nunca se borra la actual).
+cur=$(readlink -f "$CURRENT")
+ls -1d "$RELEASES"/*/ | sed 's:/$::' | sort | head -n -"$KEEP" | while read -r old; do
+  [ "$old" = "$cur" ] || rm -rf "$old"
+done
