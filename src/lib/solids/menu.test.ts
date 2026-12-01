@@ -168,6 +168,17 @@ describe('buildMenuInput', () => {
     expect(input.earliestNewAllergenDate).toBeNull();
   });
 
+  it('con una reacción al huevo, aunque sea vieja, no suma ningún alérgeno nuevo', () => {
+    const meals = [
+      ...BASE_MEALS,
+      meal('2026-09-25T15:00:00Z', [{ key: 'huevo', reaction: 'strong' }]),
+    ];
+    const { input, history } = buildMenuInput(meals, { ageMonths: 8, now: NOW });
+    expect(history.reactionAllergens.has('huevo')).toBe(true);
+    expect(history.allergenHold).toMatch(/reacción con huevo/);
+    expect(input.earliestNewAllergenDate).toBeNull();
+  });
+
   it('si sumó un alérgeno hace poco, no suma otro en la semana (allergenHold)', () => {
     const meals = [...BASE_MEALS, meal('2026-11-06T15:00:00Z', ['huevo', 'zapallo'])];
     const { input, history } = buildMenuInput(meals, { ageMonths: 6, now: NOW });
