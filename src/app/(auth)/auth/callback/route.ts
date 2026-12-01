@@ -1,4 +1,6 @@
 import { ensureFamilyForUser } from '@/lib/bootstrap-family';
+import { env } from '@/lib/env';
+import { publicOrigin } from '@/lib/public-origin';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 import { type NextRequest, NextResponse } from 'next/server';
@@ -17,7 +19,9 @@ const FRESH_ACCOUNT_MS = 10 * 60 * 1000;
  * quedan vinculadas solas por Supabase: entran a su cuenta de siempre.
  */
 export async function GET(request: NextRequest) {
-  const { searchParams, origin } = new URL(request.url);
+  const { searchParams } = new URL(request.url);
+  // No `new URL(request.url).origin`: detrás de Caddy da localhost.
+  const origin = publicOrigin(request, env.NEXT_PUBLIC_APP_URL);
   const code = searchParams.get('code');
   const next = searchParams.get('next') ?? '/home';
 
