@@ -90,6 +90,32 @@ export function monthRange(key: string): { from: string; to: string } {
   return { from: `${key}-01`, to: `${shiftMonth(key, 1)}-01` };
 }
 
+/** Los `count` meses que terminan en `key`, del más viejo al más nuevo. */
+export function monthsEnding(key: string, count: number): string[] {
+  return Array.from({ length: count }, (_, i) => shiftMonth(key, i - count + 1));
+}
+
+/** "dic" (o "dic 25" si no es del año de `currentKey`). */
+export function shortMonthLabel(key: string, currentKey?: string): string {
+  const [y, m] = key.split('-').map(Number) as [number, number];
+  const name = (MONTHS[m - 1] ?? '').slice(0, 3);
+  const sameYear = !currentKey || currentKey.slice(0, 4) === key.slice(0, 4);
+  return sameYear ? name : `${name} ${String(y).slice(2)}`;
+}
+
+/** "$ 1,2 M", "$ 350 mil", "$ 900": para ejes y etiquetas chicas. */
+export function compactPesos(value: number): string {
+  const abs = Math.abs(value);
+  const sign = value < 0 ? '-' : '';
+  if (abs >= 1_000_000) {
+    return `${sign}$ ${(abs / 1_000_000).toLocaleString('es-AR', { maximumFractionDigits: 1 })} M`;
+  }
+  if (abs >= 1_000) {
+    return `${sign}$ ${Math.round(abs / 1_000).toLocaleString('es-AR')} mil`;
+  }
+  return `${sign}$ ${Math.round(abs).toLocaleString('es-AR')}`;
+}
+
 /** "diciembre de 2026". */
 export function monthLabel(key: string): string {
   const [y, m] = key.split('-').map(Number) as [number, number];

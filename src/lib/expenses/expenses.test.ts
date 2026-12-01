@@ -1,16 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import { categoryMeta } from './categories';
+import { categoryMeta, groupOf, kindOf } from './categories';
 import {
+  compactPesos,
   currentMonthKey,
   formatPesos,
   monthLabel,
   monthRange,
+  monthsEnding,
   parseAmount,
   parseMonthKey,
   shiftMonth,
+  shortMonthLabel,
   todayIsoAr,
 } from './money';
-import { groupByDay, percentChange, summarizeExpenses } from './summary';
+import {
+  cumulativeByDay,
+  daysInMonth,
+  groupByDay,
+  monthlySeries,
+  percentChange,
+  summarizeMonth,
+} from './summary';
+import { expenseInputSchema } from './validators';
 
 describe('parseAmount', () => {
   it.each([
@@ -61,33 +72,135 @@ describe('meses', () => {
   });
 });
 
-describe('summarizeExpenses', () => {
+describe('summarizeMonth', () => {
   const rows = [
-    { id: '1', category: 'alquiler', amount: 450000, spent_on: '2026-12-01', description: null },
-    { id: '2', category: 'nafta', amount: 30000.5, spent_on: '2026-12-03', description: null },
-    { id: '3', category: 'nafta', amount: 19999.5, spent_on: '2026-12-03', description: 'YPF' },
+    {
+      id: '1',
+      kind: 'gasto',
+      category: 'alquiler',
+      amount: 450000,
+      spent_on: '2026-12-01',
+      description: null,
+    },
+    {
+      id: '2',
+      kind: 'gasto',
+      category: 'leche',
+      amount: 30000.5,
+      spent_on: '2026-12-03',
+      description: null,
+    },
+    {
+      id: '3',
+      kind: 'gasto',
+      category: 'panales',
+      amount: 19999.5,
+      spent_on: '2026-12-03',
+      description: 'Pampers',
+    },
+    {
+      id: '4',
+      kind: 'gasto',
+      category: 'ninera',
+      amount: 100000,
+      spent_on: '2026-12-05',
+      description: null,
+    },
+    {
+      id: '5',
+      kind: 'ingreso',
+      category: 'sueldo',
+      amount: 900000,
+      spent_on: '2026-12-05',
+      description: null,
+    },
   ] as const;
 
-  it('suma sin errores de coma flotante y ordena por total', () => {
-    const summary = summarizeExpenses(rows);
-    expect(summary.total).toBe(500000);
-    expect(summary.count).toBe(3);
-    expect(summary.byCategory.map((c) => [c.category, c.total, c.count])).toEqual([
-      ['alquiler', 450000, 1],
-      ['nafta', 50000, 2],
+  it('separa ingresos, gastos, casa y Salu sin errores de coma flotante', () => {
+    const s = summarizeMonth(rows);
+    expect(s.income).toBe(900000);
+    expect(s.expense).toBe(600000);
+    expect(s.balance).toBe(300000);
+    expect(s.salu).toBe(150000);
+    expect(s.casa).toBe(450000);
+  });
+
+  it('ordena los gastos por categoría y no mezcla ingresos', () => {
+    const s = summarizeMonth(rows);
+    expect(s.byCategory.map((c) => [c.category, c.group])).toEqual([
+      ['alquiler', 'casa'],
+      ['ninera', 'salu'],
+      ['leche', 'salu'],
+      ['panales', 'salu'],
     ]);
-    expect(summary.byCategory[0]?.share).toBeCloseTo(0.9);
+    expect(s.byCategory[0]?.share).toBeCloseTo(0.75);
+    expect(s.incomeByCategory.map((c) => c.category)).toEqual(['sueldo']);
   });
 
   it('agrupa por día del más nuevo al más viejo', () => {
     expect(groupByDay(rows).map((g) => [g.day, g.rows.length])).toEqual([
+      ['2026-12-05', 2],
       ['2026-12-03', 2],
       ['2026-12-01', 1],
     ]);
   });
 
   it('un mes vacío da cero', () => {
-    expect(summarizeExpenses([])).toEqual({ total: 0, count: 0, byCategory: [] });
+    const s = summarizeMonth([]);
+    expect([s.income, s.expense, s.balance, s.casa, s.salu]).toEqual([0, 0, 0, 0, 0]);
+  });
+
+  it('arma la serie de meses con los vacíos en cero', () => {
+    const series = monthlySeries(rows, ['2026-11', '2026-12']);
+    expect(series).toEqual([
+      { month: '2026-11', income: 0, casa: 0, salu: 0 },
+      { month: '2026-12', income: 900000, casa: 450000, salu: 150000 },
+    ]);
+  });
+
+  it('acumula el gasto por día y corta en el día de hoy', () => {
+    const cum = cumulativeByDay(rows, '2026-12', 4);
+    expect(cum).toHaveLength(31);
+    expect(cum.slice(0, 5)).toEqual([450000, 450000, 500000, 500000, null]);
+  });
+});
+
+describe('categorías', () => {
+  it('cada categoría sabe si es gasto o ingreso y su grupo', () => {
+    expect(groupOf('ninera')).toBe('salu');
+    expect(groupOf('nafta')).toBe('casa');
+    expect(kindOf('sueldo')).toBe('ingreso');
+    expect(kindOf('leche')).toBe('gasto');
+  });
+});
+
+describe('validación', () => {
+  const base = { amount: '1.000', spent_on: '2026-12-01', description: '' };
+  it('no deja cargar un ingreso con categoría de gasto', () => {
+    expect(
+      expenseInputSchema.safeParse({ ...base, kind: 'ingreso', category: 'leche' }).success,
+    ).toBe(false);
+    expect(
+      expenseInputSchema.safeParse({ ...base, kind: 'gasto', category: 'leche' }).success,
+    ).toBe(true);
+    expect(
+      expenseInputSchema.safeParse({ ...base, kind: 'ingreso', category: 'sueldo' }).success,
+    ).toBe(true);
+  });
+});
+
+describe('meses', () => {
+  it('arma los últimos meses en orden', () => {
+    expect(monthsEnding('2027-02', 4)).toEqual(['2026-11', '2026-12', '2027-01', '2027-02']);
+    expect(shortMonthLabel('2026-12', '2027-02')).toBe('dic 26');
+    expect(shortMonthLabel('2027-01', '2027-02')).toBe('ene');
+    expect(daysInMonth('2028-02')).toBe(29);
+  });
+
+  it('abrevia montos para ejes', () => {
+    expect(compactPesos(1_250_000)).toBe('$ 1,3 M');
+    expect(compactPesos(350_400)).toBe('$ 350 mil');
+    expect(compactPesos(900)).toBe('$ 900');
   });
 });
 
@@ -108,5 +221,6 @@ describe('formato', () => {
   it('nombra las categorías como las pidió Marco', () => {
     expect(categoryMeta('ninera').label).toBe('Carla (niñera)');
     expect(categoryMeta('limpieza').label).toBe('Noemí (limpieza)');
+    expect(categoryMeta('panales').label).toBe('Pañales');
   });
 });

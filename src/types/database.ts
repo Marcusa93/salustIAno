@@ -582,6 +582,7 @@ export type Database = {
           description: string | null;
           family_group_id: string;
           id: string;
+          kind: string;
           spent_on: string;
           updated_at: string;
         };
@@ -594,6 +595,7 @@ export type Database = {
           description?: string | null;
           family_group_id: string;
           id?: string;
+          kind?: string;
           spent_on: string;
           updated_at?: string;
         };
@@ -606,6 +608,7 @@ export type Database = {
           description?: string | null;
           family_group_id?: string;
           id?: string;
+          kind?: string;
           spent_on?: string;
           updated_at?: string;
         };
@@ -1671,7 +1674,22 @@ export type Database = {
         | 'auto'
         | 'patente'
         | 'cafe_salidas'
-        | 'otros';
+        | 'otros'
+        | 'servicios'
+        | 'leche'
+        | 'panales'
+        | 'farmacia'
+        | 'pediatra'
+        | 'ropa_salu'
+        | 'juguetes'
+        | 'comida_salu'
+        | 'otros_salu'
+        | 'sueldo'
+        | 'honorarios'
+        | 'negocio'
+        | 'reintegro'
+        | 'regalo'
+        | 'otro_ingreso';
       family_role: 'admin' | 'caregiver' | 'family' | 'viewer';
       feeding_reaction: 'none' | 'mild' | 'strong';
       feeding_type: 'breastfeeding' | 'bottle' | 'solid';
@@ -1826,6 +1844,21 @@ export const Constants = {
         'patente',
         'cafe_salidas',
         'otros',
+        'servicios',
+        'leche',
+        'panales',
+        'farmacia',
+        'pediatra',
+        'ropa_salu',
+        'juguetes',
+        'comida_salu',
+        'otros_salu',
+        'sueldo',
+        'honorarios',
+        'negocio',
+        'reintegro',
+        'regalo',
+        'otro_ingreso',
       ],
       family_role: ['admin', 'caregiver', 'family', 'viewer'],
       feeding_reaction: ['none', 'mild', 'strong'],
