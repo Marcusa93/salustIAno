@@ -8,11 +8,15 @@ import { SaluLogo } from '@/components/salu/salu-logo';
 import { SoftBackdrop } from '@/components/salu/soft-backdrop';
 import { UserMenu } from '@/components/salu/user-menu';
 import { Separator } from '@/components/ui/separator';
+import { getCurrentMembership } from '@/lib/supabase/current-membership';
 import Link from 'next/link';
 import type * as React from 'react';
 import { FloatingSalu } from './_floating-salu/floating-salu';
 
-export default function AppLayout({ children }: { children: React.ReactNode }) {
+export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  // Gastos aparece en el menú solo para los admins de la familia.
+  const isAdmin = (await getCurrentMembership())?.role === 'admin';
+
   return (
     <div className="relative flex min-h-screen flex-col">
       {/* Skip-to-content para teclado / lectores de pantalla. Invisible hasta
@@ -28,7 +32,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       </div>
       <header className="sticky top-0 z-40 border-border/40 border-b bg-background/70 backdrop-blur-xl supports-backdrop-blur:bg-background/60 print:hidden">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:px-6">
-          <MobileMenu />
+          <MobileMenu isAdmin={isAdmin} />
           <Link href="/home" aria-label="Ir al inicio">
             <SaluLogo size="default" />
           </Link>
@@ -40,7 +44,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
       <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 gap-6 px-4 sm:px-6 print:max-w-none print:px-0">
         <div className="print:hidden">
-          <DesktopSidebar />
+          <DesktopSidebar isAdmin={isAdmin} />
         </div>
         <MainContent>{children}</MainContent>
       </div>

@@ -12,10 +12,11 @@ import {
   Sparkles,
   Users,
   UtensilsCrossed,
+  Wallet,
 } from 'lucide-react';
+import type { Route } from 'next';
 import { useTheme } from 'next-themes';
 import Link from 'next/link';
-import type { Route } from 'next';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
@@ -36,7 +37,10 @@ const themeOptions = [
   { value: 'night', label: 'Noche' },
 ];
 
-export function MobileMenu() {
+/** Solo para admins: los gastos de la casa. */
+const adminNavItems = [{ href: '/gastos', label: 'Gastos', icon: Wallet }] as const;
+
+export function MobileMenu({ isAdmin = false }: { isAdmin?: boolean }) {
   const pathname = usePathname();
   const { theme, setTheme } = useTheme();
   // Convertimos el Sheet en controlado para poder cerrarlo a mano cuando
@@ -70,7 +74,7 @@ export function MobileMenu() {
         </SheetHeader>
 
         <nav aria-label="Navegación principal" className="flex flex-col gap-1 px-2">
-          {navItems.map(({ href, label, icon: Icon }) => {
+          {[...navItems, ...(isAdmin ? adminNavItems : [])].map(({ href, label, icon: Icon }) => {
             const isActive = pathname === href;
             return (
               <Link

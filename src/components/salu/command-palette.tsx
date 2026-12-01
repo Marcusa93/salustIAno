@@ -104,6 +104,14 @@ const COMMANDS: ReadonlyArray<PaletteCommand> = [
     keywords: ['comida', 'papilla', 'blw', 'sólidos', 'alimentos', 'alérgenos'],
   },
   {
+    id: 'rutina',
+    label: 'Rutina y menú',
+    group: 'Saltar a',
+    Icon: Calendar,
+    href: '/rutina' as Route,
+    keywords: ['horarios', 'siesta', 'mamadera', 'almuerzo', 'menú', 'semana'],
+  },
+  {
     id: 'chat',
     label: 'Chat con SalustIA',
     group: 'Saltar a',

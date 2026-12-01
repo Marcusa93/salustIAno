@@ -1,9 +1,18 @@
 'use client';
 
 import { cn } from '@/lib/utils';
-import { Baby, BookHeart, Home, ImageIcon, Sparkles, Users, UtensilsCrossed } from 'lucide-react';
-import Link from 'next/link';
+import {
+  Baby,
+  BookHeart,
+  Home,
+  ImageIcon,
+  Sparkles,
+  Users,
+  UtensilsCrossed,
+  Wallet,
+} from 'lucide-react';
 import type { Route } from 'next';
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 const items = [
@@ -16,13 +25,16 @@ const items = [
   { href: '/familia', label: 'Familia', icon: Users },
 ] as const;
 
-export function DesktopSidebar() {
+/** Solo para admins: los gastos de la casa. */
+const adminItems = [{ href: '/gastos', label: 'Gastos', icon: Wallet }] as const;
+
+export function DesktopSidebar({ isAdmin = false }: { isAdmin?: boolean }) {
   const pathname = usePathname();
 
   return (
     <aside className="sticky top-14 hidden max-h-[calc(100vh-3.5rem)] w-64 shrink-0 flex-col self-start overflow-y-auto md:flex">
       <nav aria-label="Navegación principal" className="flex flex-col gap-1 py-4">
-        {items.map(({ href, label, icon: Icon }) => {
+        {[...items, ...(isAdmin ? adminItems : [])].map(({ href, label, icon: Icon }) => {
           const isActive =
             href === '/home'
               ? pathname === href

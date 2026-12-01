@@ -172,11 +172,17 @@ export default async function ComidasPage() {
       </section>
 
       {/* Herramientas */}
-      <nav aria-label="Planificar y consultar" className="grid grid-cols-2 gap-2">
+      <nav aria-label="Planificar y consultar" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         <ToolLink
-          href={'/comidas/menu' as Route}
+          href={'/rutina#menu-semana' as Route}
           icon={<CalendarDays className="size-5" aria-hidden />}
           title="Menú de la semana"
+          hint="Qué almuerza cada día"
+        />
+        <ToolLink
+          href={'/comidas/menu' as Route}
+          icon={<Sparkles className="size-5" aria-hidden />}
+          title="Menú con IA"
           hint="Con lista de compras"
         />
         <ToolLink
