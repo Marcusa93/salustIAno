@@ -1,7 +1,8 @@
 /**
  * Edge Function — scheduled-reminders
  * --------------------------------------------------------------------------
- * Corre cada 15 min desde pg_cron y manda 4 tipos de notificaciones push:
+ * Corre una vez por hora (a los :05) desde pg_cron y manda estas
+ * notificaciones push:
  *
  * 1. **Controles próximos**: para cada milestone NO completado cuyo due_at
  *    cae en las próximas 24h y todavía no fue notificado (last_reminded_at
@@ -22,6 +23,12 @@
  *    Pref: `diaper_predicted` (default OFF — opt-in).
  *
  * Diseño:
+ *  - Solo la llama el cron: está desplegada con --no-verify-jwt (el cron no
+ *    manda JWT), así que exige el header `x-cron-secret` igual al secret
+ *    CRON_SECRET. Sin él responde 401 sin procesar nada. El cron lo lee de
+ *    Vault (`scheduled_reminders_cron_secret`, ver la migración
+ *    20261201140000_scheduled_reminders_cron_secret.sql). Desplegar siempre
+ *    con `--no-verify-jwt`.
  *  - Idempotente: si la function se ejecuta dos veces seguidas, no manda
  *    el mismo push gracias a las columnas `last_*_reminder_at`.
  *  - Predictivos solo se mandan a users que tienen la pref activa.
@@ -711,7 +718,33 @@ async function processDailySummary(): Promise<{ checked: number; sent: number }>
   return { checked: children.length, sent };
 }
 
-Deno.serve(async (_req: Request) => {
+const CRON_SECRET = Deno.env.get('CRON_SECRET') ?? '';
+
+/** Compara en tiempo constante para no filtrar el secreto por timing. */
+function sameSecret(received: string, expected: string): boolean {
+  const a = new TextEncoder().encode(received);
+  const b = new TextEncoder().encode(expected);
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < b.length; i++) {
+    diff |= (a[i] ?? 0) ^ (b[i] ?? 0);
+  }
+  return diff === 0;
+}
+
+/** Solo el cron: header x-cron-secret igual a CRON_SECRET. Sin secret configurado, nadie. */
+function isCronRequest(req: Request): boolean {
+  if (!CRON_SECRET) return false;
+  return sameSecret(req.headers.get('x-cron-secret') ?? '', CRON_SECRET);
+}
+
+Deno.serve(async (req: Request) => {
+  if (!isCronRequest(req)) {
+    return new Response(JSON.stringify({ ok: false, error: 'unauthorized' }), {
+      status: 401,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+
   const startedAt = Date.now();
   try {
     const milestones = await processMilestoneReminders();
