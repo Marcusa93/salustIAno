@@ -39,15 +39,13 @@ export default async function GastosPage({
   searchParams: Promise<{ mes?: string }>;
 }) {
   const membership = await getCurrentMembership();
-  if (membership?.role !== 'admin') {
+  if (!membership?.canViewExpenses) {
     return (
       <div className="mx-auto flex w-full max-w-xl flex-col gap-6">
         <PageHeader eyebrow="Casa" title="Gastos" />
         <Card className="flex-row items-center gap-3 p-5">
           <Lock className="size-5 shrink-0 text-muted-foreground" aria-hidden />
-          <p className="text-muted-foreground text-sm">
-            Los gastos de la casa los ven solo los admins de la familia.
-          </p>
+          <p className="text-muted-foreground text-sm">Los gastos de la casa son privados.</p>
         </Card>
       </div>
     );
@@ -96,7 +94,7 @@ export default async function GastosPage({
       <PageHeader
         eyebrow="Casa"
         title="Gastos de la casa."
-        description="Lo que se va en el mes, por categoría. Solo lo ven los admins."
+        description="Lo que se va en el mes, por categoría. Es privado: no lo ve el resto de la familia."
         action={
           available ? (
             <ExpenseSheet

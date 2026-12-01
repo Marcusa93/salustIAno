@@ -14,8 +14,8 @@ import type * as React from 'react';
 import { FloatingSalu } from './_floating-salu/floating-salu';
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  // Gastos aparece en el menú solo para los admins de la familia.
-  const isAdmin = (await getCurrentMembership())?.role === 'admin';
+  // Gastos aparece en el menú solo para quienes están en family_expense_viewers.
+  const showExpenses = (await getCurrentMembership())?.canViewExpenses ?? false;
 
   return (
     <div className="relative flex min-h-screen flex-col">
@@ -32,7 +32,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </div>
       <header className="sticky top-0 z-40 border-border/40 border-b bg-background/70 backdrop-blur-xl supports-backdrop-blur:bg-background/60 print:hidden">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:px-6">
-          <MobileMenu isAdmin={isAdmin} />
+          <MobileMenu showExpenses={showExpenses} />
           <Link href="/home" aria-label="Ir al inicio">
             <SaluLogo size="default" />
           </Link>
@@ -44,7 +44,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
       <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 gap-6 px-4 sm:px-6 print:max-w-none print:px-0">
         <div className="print:hidden">
-          <DesktopSidebar isAdmin={isAdmin} />
+          <DesktopSidebar showExpenses={showExpenses} />
         </div>
         <MainContent>{children}</MainContent>
       </div>

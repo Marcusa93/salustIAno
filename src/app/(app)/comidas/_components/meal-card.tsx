@@ -1,6 +1,7 @@
 'use client';
 
 import { deleteEventAction, restoreEventAction } from '@/app/(app)/cuidar/eventos/actions';
+import { PhotoThumbs } from '@/components/salu/photo-lightbox';
 import { haptic } from '@/lib/haptics';
 import { FOOD_BY_KEY } from '@/lib/solids/catalog';
 import {
@@ -91,24 +92,10 @@ export function MealCard({ meal, timeLabel, method, firstTimeKeys, photos }: Mea
       </header>
 
       {photos && photos.length > 0 && (
-        <div className="-mx-1 flex gap-2 overflow-x-auto px-1">
-          {photos.map((p) => (
-            <a
-              key={p.id}
-              href={p.url}
-              target="_blank"
-              rel="noreferrer"
-              className="shrink-0 overflow-hidden rounded-2xl ring-1 ring-foreground/[0.06]"
-            >
-              <img
-                src={p.url}
-                alt={`Foto de la comida: ${meal.tastings.map((t) => t.foodName).join(', ')}`}
-                loading="lazy"
-                className="h-40 w-auto max-w-[16rem] object-cover"
-              />
-            </a>
-          ))}
-        </div>
+        <PhotoThumbs
+          photos={photos}
+          alt={`Foto de la comida: ${meal.tastings.map((t) => t.foodName).join(', ')}`}
+        />
       )}
 
       <ul className="flex flex-col gap-2.5">

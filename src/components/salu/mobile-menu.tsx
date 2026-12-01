@@ -37,10 +37,10 @@ const themeOptions = [
   { value: 'night', label: 'Noche' },
 ];
 
-/** Solo para admins: los gastos de la casa. */
+/** Solo para quienes ven los gastos (family_expense_viewers). */
 const adminNavItems = [{ href: '/gastos', label: 'Gastos', icon: Wallet }] as const;
 
-export function MobileMenu({ isAdmin = false }: { isAdmin?: boolean }) {
+export function MobileMenu({ showExpenses = false }: { showExpenses?: boolean }) {
   const pathname = usePathname();
   const { theme, setTheme } = useTheme();
   // Convertimos el Sheet en controlado para poder cerrarlo a mano cuando
@@ -74,26 +74,28 @@ export function MobileMenu({ isAdmin = false }: { isAdmin?: boolean }) {
         </SheetHeader>
 
         <nav aria-label="Navegación principal" className="flex flex-col gap-1 px-2">
-          {[...navItems, ...(isAdmin ? adminNavItems : [])].map(({ href, label, icon: Icon }) => {
-            const isActive = pathname === href;
-            return (
-              <Link
-                key={href}
-                href={href as Route}
-                aria-current={isActive ? 'page' : undefined}
-                onClick={() => setOpen(false)}
-                className={cn(
-                  'flex items-center gap-3 rounded-lg px-3 py-2.5 font-medium text-sm transition-colors',
-                  isActive
-                    ? 'border-primary border-l-4 bg-muted text-foreground'
-                    : 'border-transparent border-l-4 text-muted-foreground hover:bg-muted hover:text-foreground',
-                )}
-              >
-                <Icon className="size-4" aria-hidden />
-                {label}
-              </Link>
-            );
-          })}
+          {[...navItems, ...(showExpenses ? adminNavItems : [])].map(
+            ({ href, label, icon: Icon }) => {
+              const isActive = pathname === href;
+              return (
+                <Link
+                  key={href}
+                  href={href as Route}
+                  aria-current={isActive ? 'page' : undefined}
+                  onClick={() => setOpen(false)}
+                  className={cn(
+                    'flex items-center gap-3 rounded-lg px-3 py-2.5 font-medium text-sm transition-colors',
+                    isActive
+                      ? 'border-primary border-l-4 bg-muted text-foreground'
+                      : 'border-transparent border-l-4 text-muted-foreground hover:bg-muted hover:text-foreground',
+                  )}
+                >
+                  <Icon className="size-4" aria-hidden />
+                  {label}
+                </Link>
+              );
+            },
+          )}
         </nav>
 
         <div className="px-4 pt-4">

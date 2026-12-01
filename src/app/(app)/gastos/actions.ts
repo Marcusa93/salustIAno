@@ -13,7 +13,7 @@ function dbError(error: { code?: string } | null): ExpenseActionResult {
     return { ok: false, error: 'Falta activar Gastos en la base. Avisale a Marco.' };
   }
   if (error?.code === '42501') {
-    return { ok: false, error: 'Solo los admins de la familia pueden cargar gastos.' };
+    return { ok: false, error: 'No tenés acceso a los gastos.' };
   }
   return { ok: false, error: 'No pudimos guardar el gasto. Probá de nuevo.' };
 }
@@ -21,8 +21,8 @@ function dbError(error: { code?: string } | null): ExpenseActionResult {
 async function adminContext() {
   const membership = await getCurrentMembership();
   if (!membership) return { error: 'La sesión venció. Volvé a entrar.' } as const;
-  if (membership.role !== 'admin') {
-    return { error: 'Solo los admins de la familia pueden ver y cargar gastos.' } as const;
+  if (!membership.canViewExpenses) {
+    return { error: 'No tenés acceso a los gastos.' } as const;
   }
   return { membership, supabase: await createClient() } as const;
 }

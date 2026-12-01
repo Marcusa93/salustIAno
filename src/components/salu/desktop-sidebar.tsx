@@ -25,16 +25,16 @@ const items = [
   { href: '/familia', label: 'Familia', icon: Users },
 ] as const;
 
-/** Solo para admins: los gastos de la casa. */
+/** Solo para quienes ven los gastos (family_expense_viewers). */
 const adminItems = [{ href: '/gastos', label: 'Gastos', icon: Wallet }] as const;
 
-export function DesktopSidebar({ isAdmin = false }: { isAdmin?: boolean }) {
+export function DesktopSidebar({ showExpenses = false }: { showExpenses?: boolean }) {
   const pathname = usePathname();
 
   return (
     <aside className="sticky top-14 hidden max-h-[calc(100vh-3.5rem)] w-64 shrink-0 flex-col self-start overflow-y-auto md:flex">
       <nav aria-label="Navegación principal" className="flex flex-col gap-1 py-4">
-        {[...items, ...(isAdmin ? adminItems : [])].map(({ href, label, icon: Icon }) => {
+        {[...items, ...(showExpenses ? adminItems : [])].map(({ href, label, icon: Icon }) => {
           const isActive =
             href === '/home'
               ? pathname === href
