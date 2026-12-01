@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { babyAgeFromBirth } from '@/lib/baby-age';
 import { expectationsFor } from '@/lib/baby-expectations';
+import { loadCarePlans } from '@/lib/care-plan/load';
+import { arNowParts, routineMoment } from '@/lib/care-plan/schedule';
 import { scheduledLetterAt } from '@/lib/carta/letter-window';
 import { startOfDayArDaysAgo, startOfTodayAr } from '@/lib/format-ar';
 import { greetingFor, isLateNightAr } from '@/lib/greeting';
@@ -32,6 +34,7 @@ import { NightCoachCard } from './_components/night-coach-card';
 import { NowCard } from './_components/now-card';
 import { RealtimeRefresher } from './_components/realtime-refresher';
 import { RecentEventsGrouped, type RecentTimelineRow } from './_components/recent-events-grouped';
+import { RoutineTodayCard } from './_components/routine-today-card';
 import { ShareDayCard } from './_components/share-day-card';
 import { SleepQuickAdd } from './_components/sleep-quick-add';
 import { UpcomingControlsCard } from './_components/upcoming-controls-card';
@@ -116,6 +119,8 @@ export default async function HomePage() {
   const solidsPromise = loadSolidMeals(supabase, child.id);
   // Remedios de todos los días (hierro…): si hoy ya se dio y quién.
   const medsPromise = loadMedicationDoses(supabase, child.id);
+  // Rutina y menú (los del PDF si nadie los editó).
+  const carePlansPromise = loadCarePlans(supabase, child.id);
   const [
     { data: recentEvents },
     { data: todayEvents },
@@ -227,6 +232,11 @@ export default async function HomePage() {
   const feedingPresets = [100, 120, 150, 180];
 
   const solids = await solidsPromise;
+
+  const carePlans = await carePlansPromise;
+  const arNow = arNowParts();
+  const routineNow = routineMoment(carePlans.routine, arNow.minutes);
+  const todayMenu = carePlans.menu.days[arNow.weekdayIndex] ?? null;
 
   const { courses: dailyCourses } = await medsPromise;
   const memberNames = dailyCourses.some((c) => c.today.length > 0)
@@ -392,6 +402,9 @@ export default async function HomePage() {
 
       {/* REMEDIOS — tratamientos de todos los días: ¿hoy ya se dio? */}
       {dailyMeds.length > 0 && <DailyMedsCard items={dailyMeds} />}
+
+      {/* RUTINA — qué toca ahora, qué sigue y qué almuerza hoy. */}
+      <RoutineTodayCard moment={routineNow} menu={carePlans.menu} todayMenu={todayMenu} />
 
       {/* Coach pediátrico de sueño — solo en modo madrugada (22-06 AR).
           Lee la situación del bebé y devuelve diagnóstico + sugerencia.

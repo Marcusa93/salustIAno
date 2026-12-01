@@ -383,6 +383,14 @@ export default async function CuidarPage() {
     },
     // Patrones — cómo viene la rutina diaria.
     {
+      href: '/rutina' as Route,
+      title: 'Rutina y menú',
+      description: 'Los horarios del día y qué almuerza cada día de la semana.',
+      Icon: CalendarClock,
+      badge: 'Nuevo',
+      section: 'patrones',
+    },
+    {
       href: '/comidas' as Route,
       title: 'Comidas',
       description: 'Alimentación complementaria: qué comió, si le gustó, alérgenos y qué probar.',

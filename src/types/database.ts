@@ -263,6 +263,47 @@ export type Database = {
           },
         ];
       };
+      child_care_plans: {
+        Row: {
+          child_id: string;
+          content: Json;
+          created_at: string;
+          created_by: string | null;
+          deleted_at: string | null;
+          id: string;
+          kind: Database['public']['Enums']['care_plan_kind'];
+          updated_at: string;
+        };
+        Insert: {
+          child_id: string;
+          content: Json;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          id?: string;
+          kind: Database['public']['Enums']['care_plan_kind'];
+          updated_at?: string;
+        };
+        Update: {
+          child_id?: string;
+          content?: Json;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          id?: string;
+          kind?: Database['public']['Enums']['care_plan_kind'];
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'child_care_plans_child_id_fkey';
+            columns: ['child_id'];
+            isOneToOne: false;
+            referencedRelation: 'child_profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       child_measurements: {
         Row: {
           child_id: string;
@@ -498,6 +539,53 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: 'event_comments_family_group_id_fkey';
+            columns: ['family_group_id'];
+            isOneToOne: false;
+            referencedRelation: 'family_groups';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      family_expenses: {
+        Row: {
+          amount: number;
+          category: Database['public']['Enums']['expense_category'];
+          created_at: string;
+          created_by: string | null;
+          deleted_at: string | null;
+          description: string | null;
+          family_group_id: string;
+          id: string;
+          spent_on: string;
+          updated_at: string;
+        };
+        Insert: {
+          amount: number;
+          category: Database['public']['Enums']['expense_category'];
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          description?: string | null;
+          family_group_id: string;
+          id?: string;
+          spent_on: string;
+          updated_at?: string;
+        };
+        Update: {
+          amount?: number;
+          category?: Database['public']['Enums']['expense_category'];
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          description?: string | null;
+          family_group_id?: string;
+          id?: string;
+          spent_on?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'family_expenses_family_group_id_fkey';
             columns: ['family_group_id'];
             isOneToOne: false;
             referencedRelation: 'family_groups';
@@ -1532,6 +1620,7 @@ export type Database = {
       album_kind: 'manual' | 'monthly' | 'milestone';
       audit_action: 'insert' | 'update' | 'soft_delete' | 'restore' | 'hard_delete';
       breast_side: 'left' | 'right' | 'both';
+      care_plan_kind: 'routine' | 'menu';
       care_guide_category:
         | 'dormir'
         | 'higiene'
@@ -1542,6 +1631,17 @@ export type Database = {
       chat_role: 'user' | 'assistant';
       comment_target: 'note' | 'feeding' | 'sleep' | 'diaper' | 'milestone' | 'media';
       diaper_type: 'wet' | 'dirty' | 'both' | 'dry';
+      expense_category:
+        | 'alquiler'
+        | 'expensas'
+        | 'compras'
+        | 'limpieza'
+        | 'ninera'
+        | 'nafta'
+        | 'auto'
+        | 'patente'
+        | 'cafe_salidas'
+        | 'otros';
       family_role: 'admin' | 'caregiver' | 'family' | 'viewer';
       feeding_reaction: 'none' | 'mild' | 'strong';
       feeding_type: 'breastfeeding' | 'bottle' | 'solid';
@@ -1680,10 +1780,23 @@ export const Constants = {
       album_kind: ['manual', 'monthly', 'milestone'],
       audit_action: ['insert', 'update', 'soft_delete', 'restore', 'hard_delete'],
       breast_side: ['left', 'right', 'both'],
+      care_plan_kind: ['routine', 'menu'],
       care_guide_category: ['dormir', 'higiene', 'alimentacion', 'control', 'emergencia', 'otros'],
       chat_role: ['user', 'assistant'],
       comment_target: ['note', 'feeding', 'sleep', 'diaper', 'milestone', 'media'],
       diaper_type: ['wet', 'dirty', 'both', 'dry'],
+      expense_category: [
+        'alquiler',
+        'expensas',
+        'compras',
+        'limpieza',
+        'ninera',
+        'nafta',
+        'auto',
+        'patente',
+        'cafe_salidas',
+        'otros',
+      ],
       family_role: ['admin', 'caregiver', 'family', 'viewer'],
       feeding_reaction: ['none', 'mild', 'strong'],
       feeding_type: ['breastfeeding', 'bottle', 'solid'],
