@@ -5,11 +5,12 @@ import type { HeartbeatSynth } from '@/lib/carta/heartbeat-synth';
 import type { Letter, LetterPhoto } from '@/lib/carta/manifest';
 import { easeWarm } from '@/lib/motion';
 import { cn } from '@/lib/utils';
-import { Heart, House, Images, RotateCcw } from 'lucide-react';
+import { Heart, House, Images, RotateCcw, Star } from 'lucide-react';
 import { AnimatePresence, motion, useTransform } from 'motion/react';
 import Link from 'next/link';
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { NightSky } from './atmosphere';
+import { Constellation } from './constellation';
 import { Handwritten } from './handwritten';
 import { LetterSelfie } from './letter-selfie';
 import { usePhotoViewer } from './photo-viewer';
@@ -118,6 +119,7 @@ export function Finale({
   }, [revealed, momentSound, soundtrack]);
 
   const fillY = useTransform(hold.progress, [0, 1], [92, 0]);
+  const Floating = finale.stars ? Star : Heart;
   const beatStyle = { '--beat': `${60 / bpm}s` } as CSSProperties;
 
   return (
@@ -134,82 +136,93 @@ export function Finale({
       <div className="relative mx-auto flex max-w-xl flex-col px-7 pt-10 pb-[calc(env(safe-area-inset-bottom)+7rem)]">
         <Handwritten paragraphs={finale.lines} tone="night" size="lg" />
 
-        <div className="mt-20 flex flex-col items-center text-center">
-          <button
-            type="button"
-            {...hold.handlers}
-            disabled={revealed}
-            aria-label={`${finale.touchPrompt} Mantené apretado.`}
-            className="relative size-44 touch-none select-none outline-none [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] focus-visible:rounded-full focus-visible:ring-4 focus-visible:ring-carta-glow/50"
-          >
-            <span
-              aria-hidden
-              style={beatStyle}
-              className={cn(
-                'absolute inset-2 rounded-full bg-carta-rose/20 blur-2xl transition-opacity duration-700',
-                hold.holding || revealed ? 'opacity-100' : 'opacity-40',
-                (hold.holding || revealed) && 'animate-carta-beat',
-              )}
-            />
-            <svg
-              aria-hidden
-              viewBox="0 0 100 92"
-              style={beatStyle}
-              className={cn(
-                'relative size-full',
-                (hold.holding || revealed) && 'animate-carta-beat',
-              )}
-            >
-              <defs>
-                <clipPath id="carta-heart">
-                  <path d={HEART_PATH} />
-                </clipPath>
-              </defs>
-              <g clipPath="url(#carta-heart)">
-                <motion.rect
-                  x="0"
-                  width="100"
-                  height="92"
-                  className="fill-carta-rose"
-                  style={{ y: revealed ? 0 : fillY }}
-                />
-              </g>
-              <path
-                d={HEART_PATH}
-                fill="none"
-                strokeWidth="2"
-                strokeLinejoin="round"
-                className="stroke-carta-rose"
-              />
-            </svg>
-          </button>
-
-          <AnimatePresence mode="wait">
-            {!revealed && (
-              <motion.p
-                key="prompt"
-                className="mt-8 font-hand text-[1.7rem] text-carta-glow"
-                exit={{ opacity: 0, y: -6 }}
-              >
-                {hold.holding
-                  ? 'Ese soy yo.'
-                  : hold.earlyReleases > 0
-                    ? 'Dejá el dedo apoyado, un ratito más.'
-                    : finale.touchPrompt}
-              </motion.p>
-            )}
-          </AnimatePresence>
-          {/* Si el gesto no le sale (soltó dos veces), que pueda seguir igual. */}
-          {!revealed && hold.earlyReleases >= 2 && (
+        {finale.stars ? (
+          <Constellation
+            stars={finale.stars}
+            prompt={finale.touchPrompt}
+            onComplete={() => {
+              navigator.vibrate?.([40, 90, 40]);
+              setRevealed(true);
+            }}
+          />
+        ) : (
+          <div className="mt-20 flex flex-col items-center text-center">
             <button
               type="button"
-              onClick={complete}
-              className="mt-4 text-carta-night-foreground/60 text-xs underline underline-offset-4"
+              {...hold.handlers}
+              disabled={revealed}
+              aria-label={`${finale.touchPrompt} Mantené apretado.`}
+              className="relative size-44 touch-none select-none outline-none [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] focus-visible:rounded-full focus-visible:ring-4 focus-visible:ring-carta-glow/50"
             >
-              Seguir sin esperar
+              <span
+                aria-hidden
+                style={beatStyle}
+                className={cn(
+                  'absolute inset-2 rounded-full bg-carta-rose/20 blur-2xl transition-opacity duration-700',
+                  hold.holding || revealed ? 'opacity-100' : 'opacity-40',
+                  (hold.holding || revealed) && 'animate-carta-beat',
+                )}
+              />
+              <svg
+                aria-hidden
+                viewBox="0 0 100 92"
+                style={beatStyle}
+                className={cn(
+                  'relative size-full',
+                  (hold.holding || revealed) && 'animate-carta-beat',
+                )}
+              >
+                <defs>
+                  <clipPath id="carta-heart">
+                    <path d={HEART_PATH} />
+                  </clipPath>
+                </defs>
+                <g clipPath="url(#carta-heart)">
+                  <motion.rect
+                    x="0"
+                    width="100"
+                    height="92"
+                    className="fill-carta-rose"
+                    style={{ y: revealed ? 0 : fillY }}
+                  />
+                </g>
+                <path
+                  d={HEART_PATH}
+                  fill="none"
+                  strokeWidth="2"
+                  strokeLinejoin="round"
+                  className="stroke-carta-rose"
+                />
+              </svg>
             </button>
-          )}
-        </div>
+
+            <AnimatePresence mode="wait">
+              {!revealed && (
+                <motion.p
+                  key="prompt"
+                  className="mt-8 font-hand text-[1.7rem] text-carta-glow"
+                  exit={{ opacity: 0, y: -6 }}
+                >
+                  {hold.holding
+                    ? 'Ese soy yo.'
+                    : hold.earlyReleases > 0
+                      ? 'Dejá el dedo apoyado, un ratito más.'
+                      : finale.touchPrompt}
+                </motion.p>
+              )}
+            </AnimatePresence>
+            {/* Si el gesto no le sale (soltó dos veces), que pueda seguir igual. */}
+            {!revealed && hold.earlyReleases >= 2 && (
+              <button
+                type="button"
+                onClick={complete}
+                className="mt-4 text-carta-night-foreground/60 text-xs underline underline-offset-4"
+              >
+                Seguir sin esperar
+              </button>
+            )}
+          </div>
+        )}
 
         {revealed && (
           <motion.div
@@ -221,7 +234,7 @@ export function Finale({
             <Handwritten paragraphs={finale.closing} tone="night" size="lg" />
 
             <motion.p
-              className="self-end font-hand text-[3.4rem] text-carta-glow leading-none"
+              className="self-end font-nota text-[3.4rem] text-carta-glow leading-none"
               initial={{ opacity: 0, x: 12, rotate: -4 }}
               animate={{ opacity: 1, x: 0, rotate: -4 }}
               transition={{ delay: 2.6, duration: 1.4, ease: easeWarm }}
@@ -270,7 +283,7 @@ export function Finale({
                   {finale.postscript.label}
                 </p>
                 <Handwritten paragraphs={finale.postscript.lines} tone="night" />
-                <p className="-rotate-3 self-end font-hand text-[2.4rem] text-carta-glow leading-none">
+                <p className="-rotate-3 self-end font-nota text-[2.4rem] text-carta-glow leading-none">
                   {finale.postscript.signature}
                 </p>
               </motion.div>
@@ -346,7 +359,7 @@ export function Finale({
       {revealed && (
         <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-full">
           {FLOATING_HEARTS.map((heart) => (
-            <Heart
+            <Floating
               key={heart.left}
               className={cn(
                 'absolute bottom-0 animate-carta-rise fill-current text-carta-rose/70',

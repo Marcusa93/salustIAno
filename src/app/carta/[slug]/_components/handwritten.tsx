@@ -38,8 +38,9 @@ export function Handwritten({
           whileInView="visible"
           viewport={{ once: true, amount: 0.6 }}
           variants={PARAGRAPH}
+          data-size={size}
           className={cn(
-            'text-pretty font-hand',
+            'carta-texto text-pretty font-hand',
             size === 'md' ? 'text-[1.7rem] leading-[1.32]' : 'text-[2.15rem] leading-[1.22]',
             tone === 'paper' ? 'text-carta-ink' : 'text-carta-night-foreground',
           )}

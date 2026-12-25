@@ -104,7 +104,7 @@ export function Polaroid({
         {sound && (
           <span
             aria-hidden
-            className="pointer-events-none absolute right-2 bottom-2 flex items-center gap-1.5 rounded-full bg-carta-polaroid/90 px-3 py-1 font-hand text-carta-ink text-xl shadow-md"
+            className="pointer-events-none absolute right-2 bottom-2 flex items-center gap-1.5 rounded-full bg-carta-polaroid/90 px-3 py-1 font-nota text-carta-ink text-xl shadow-md"
           >
             <Volume2 className={cn('size-4', !played && 'animate-pulse')} />
             {soundHint}
@@ -115,7 +115,7 @@ export function Polaroid({
         {photo.caption && (
           <span
             className={cn(
-              'font-hand text-carta-ink leading-tight',
+              'font-nota text-carta-ink leading-tight',
               large ? 'text-[1.6rem]' : 'text-[1.2rem]',
             )}
           >
@@ -123,7 +123,7 @@ export function Polaroid({
           </span>
         )}
         {photo.takenAt && (
-          <span className="self-end font-hand text-carta-ink-soft text-sm">
+          <span className="self-end font-nota text-carta-ink-soft text-sm">
             {polaroidDateLabel(photo.takenAt)}
           </span>
         )}

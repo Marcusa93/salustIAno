@@ -1,5 +1,5 @@
 import { LetterExperience } from '@/app/carta/[slug]/_components/letter-experience';
-import { caveat } from '@/app/carta/fonts';
+import { letterClassName } from '@/app/carta/fonts';
 import { loadPublicLetter } from '@/lib/carta/load-letter';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
@@ -28,7 +28,7 @@ export default async function TibuLetterPage() {
   if (!result.ok) notFound();
 
   return (
-    <div className={`${caveat.variable} letter-serif`}>
+    <div className={letterClassName(result.letter.theme)}>
       <LetterExperience letter={result.letter} />
     </div>
   );

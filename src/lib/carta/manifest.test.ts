@@ -22,7 +22,11 @@ const photo = (path: string, takenAt: string) => ({
   alt: `Foto ${path}`,
 });
 
-function baseManifest(): LetterManifest {
+type HeartbeatManifest = LetterManifest & {
+  heartbeat: NonNullable<LetterManifest['heartbeat']>;
+};
+
+function baseManifest(): HeartbeatManifest {
   return {
     version: 1,
     slug: 'mama-2026',
@@ -164,7 +168,7 @@ describe('cartas con link (para alguien de afuera de la familia)', () => {
   it('acepta una carta pública sin bebé, sin nacimiento y con fotos sin fecha', () => {
     const parsed = letterManifestSchema.safeParse(publicManifest());
     expect(parsed.success).toBe(true);
-    expect(parsed.success && parsed.data.heartbeat.icon).toBe('paw');
+    expect(parsed.success && parsed.data.heartbeat?.icon).toBe('paw');
   });
 
   it('exige childId o public', () => {
@@ -230,9 +234,9 @@ describe('sonidos y momento final', () => {
     manifest.heartbeat.photo = photo('fotos/03.jpg', '2026-05-04T18:36:20-03:00');
     expect(collectStoragePaths(manifest)).toContain('fotos/03.jpg');
     const letter = hydrateLetter(manifest, (path) => `u:${path}`);
-    expect(letter.heartbeat.photo).toMatchObject({ src: 'u:fotos/03.jpg' });
-    expect(letter.heartbeat.after).toBe('Ese era yo.');
-    expect(hydrateLetter(baseManifest(), (path) => `u:${path}`).heartbeat.photo).toBeUndefined();
+    expect(letter.heartbeat?.photo).toMatchObject({ src: 'u:fotos/03.jpg' });
+    expect(letter.heartbeat?.after).toBe('Ese era yo.');
+    expect(hydrateLetter(baseManifest(), (path) => `u:${path}`).heartbeat?.photo).toBeUndefined();
   });
 
   it('si la foto del momento no se pudo firmar, el final queda sin momento', () => {
@@ -334,5 +338,39 @@ describe('photosInChronologicalOrder', () => {
     const letter = hydrateLetter(baseManifest(), (path) => `u:${path}`);
     const card = photosInChronologicalOrder(letter).find((p) => p.src === 'u:fotos/38.jpg');
     expect(card?.caption).toBe('Aunque…');
+  });
+});
+
+describe('carta con tema de disco', () => {
+  const record = {
+    title: 'Abril',
+    photo: photo('fotos/tapa.jpg', '2025-01-20T19:26:00-03:00'),
+    prompt: 'Poné la púa.',
+    instruction: 'Arrastrá el brazo.',
+    after: 'Lado A.',
+  };
+  const { heartbeat: _heartbeat, ...sinLatido } = baseManifest();
+
+  it('acepta abrir con el disco en lugar del latido, y firma la foto de tapa', () => {
+    const parsed = letterManifestSchema.parse({ ...sinLatido, theme: 'vinilo', record });
+    expect(collectStoragePaths(parsed)).toContain('fotos/tapa.jpg');
+    const letter = hydrateLetter(parsed, (path) => `https://x/${path}`);
+    expect(letter.record?.photo?.src).toBe('https://x/fotos/tapa.jpg');
+    expect(letter.heartbeat).toBeUndefined();
+  });
+
+  it('necesita alguna de las dos aperturas', () => {
+    expect(letterManifestSchema.safeParse(sinLatido).success).toBe(false);
+  });
+
+  it('rechaza un sonido de disco o de estrellas que no está en sounds', () => {
+    expect(
+      letterManifestSchema.safeParse({ ...sinLatido, record: { ...record, sound: 'pua' } }).success,
+    ).toBe(false);
+    const base = baseManifest();
+    const stars = { names: ['A', 'B', 'C'], after: 'Listo.', sounds: ['nota'] };
+    expect(
+      letterManifestSchema.safeParse({ ...base, finale: { ...base.finale, stars } }).success,
+    ).toBe(false);
   });
 });

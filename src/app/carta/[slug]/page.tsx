@@ -1,7 +1,7 @@
 import { loadLetter } from '@/lib/carta/load-letter';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { caveat } from '../fonts';
+import { letterClassName } from '../fonts';
 import { LetterExperience } from './_components/letter-experience';
 
 export const dynamic = 'force-dynamic';
@@ -21,7 +21,7 @@ export default async function LetterPage({ params }: PageProps) {
   if (!result.ok) notFound();
 
   return (
-    <div className={`${caveat.variable} letter-serif`}>
+    <div className={letterClassName(result.letter.theme)}>
       <LetterExperience letter={result.letter} />
     </div>
   );

@@ -25,6 +25,7 @@ import { Handwritten } from './handwritten';
 import { HeartbeatGate } from './heartbeat-gate';
 import { ChapterRail, ExitLetterLink, SoundToggle } from './letter-chrome';
 import { PhotoViewerProvider } from './photo-viewer';
+import { RecordOpening } from './record-opening';
 import { SoundtrackProvider, useSoundtrack } from './soundtrack-provider';
 
 type Stage = 'sealed' | 'heartbeat' | 'letter';
@@ -69,7 +70,23 @@ export function LetterExperience({ letter }: { letter: Letter }) {
       <SoundtrackProvider songs={letter.songs} effects={letter.sounds}>
         <PhotoViewerProvider photos={photosInChronologicalOrder(letter)} birthAt={letter.birthAt}>
           <AnimatePresence>
-            {stage === 'sealed' && (
+            {stage !== 'letter' && letter.record && (
+              <RecordOpening
+                key="record"
+                record={letter.record}
+                envelope={letter.envelope}
+                firstSongId={firstSongId}
+                resumeLabel={resumeLabel}
+                canExit={!letter.public}
+                onOpened={() => clearProgress(safeStorage(), letter.slug)}
+                onResume={() => {
+                  setStartAt(resumeFrom);
+                  setStage('letter');
+                }}
+                onDone={() => setStage('letter')}
+              />
+            )}
+            {stage === 'sealed' && !letter.record && (
               <Envelope
                 key="sealed"
                 envelope={letter.envelope}
@@ -85,7 +102,7 @@ export function LetterExperience({ letter }: { letter: Letter }) {
                 }}
               />
             )}
-            {stage === 'heartbeat' && (
+            {stage === 'heartbeat' && letter.heartbeat && (
               <HeartbeatGate
                 key="heartbeat"
                 copy={letter.heartbeat}

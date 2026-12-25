@@ -101,7 +101,7 @@ export function AunqueDeck({ aunque }: { aunque: Aunque }) {
                         card.media.fit === 'contain' ? 'object-contain' : 'object-cover',
                       )}
                     />
-                    <span className="pt-3 font-hand text-[1.45rem] text-carta-ink leading-tight">
+                    <span className="pt-3 font-nota text-[1.45rem] text-carta-ink leading-tight">
                       {card.text}
                     </span>
                   </button>

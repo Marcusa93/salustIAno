@@ -131,7 +131,7 @@ export function PhotoViewerProvider({
                 <p className="min-h-5 font-display text-carta-glow text-sm italic">
                   {photoDateLine(photo.takenAt, birthAt)}
                 </p>
-                <p className="min-h-[2.25rem] font-hand text-[1.7rem] leading-tight">
+                <p className="min-h-[2.25rem] font-nota text-[1.7rem] leading-tight">
                   {photo.caption ?? ''}
                 </p>
                 <div className="mt-2 flex gap-4">
