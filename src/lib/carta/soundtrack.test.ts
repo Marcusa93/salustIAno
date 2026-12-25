@@ -34,6 +34,7 @@ class FakeBufferSource {
   connectedTo: unknown = null;
   onended: (() => void) | null = null;
   start = vi.fn();
+  stop = vi.fn();
   connect<T>(node: T): T {
     this.connectedTo = node;
     return node;
@@ -228,6 +229,17 @@ describe('Soundtrack', () => {
     await soundtrack.playEffect('risa');
     expect(nth(contexts, 0).decodeAudioData).toHaveBeenCalledTimes(1);
     expect(nth(contexts, 0).sources).toHaveLength(2);
+  });
+
+  it('un efecto largo reemplaza al que estaba sonando', async () => {
+    const { soundtrack, contexts } = setup([{ id: 'risa', src: 'https://storage.test/risa.mp3' }]);
+    soundtrack.unlock();
+    const ctx = nth(contexts, 0);
+    ctx.decodeAudioData.mockResolvedValue({ duration: 45 });
+    await soundtrack.playEffect('risa');
+    await soundtrack.playEffect('risa');
+    expect(nth(ctx.sources, 0).stop).toHaveBeenCalledTimes(1);
+    expect(nth(ctx.sources, 1).stop).not.toHaveBeenCalled();
   });
 
   it('ignora efectos desconocidos o antes de desbloquear', async () => {

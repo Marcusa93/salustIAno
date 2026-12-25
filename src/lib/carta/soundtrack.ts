@@ -61,6 +61,9 @@ function preferPlaybackAudioSession() {
   if (nav.audioSession) nav.audioSession.type = 'playback';
 }
 
+// Desde acá un efecto deja de ser un golpecito y pasa a escucharse entero.
+const LONG_EFFECT_SECONDS = 8;
+
 export class Soundtrack {
   private readonly songs: Map<string, string>;
   private readonly effects: Map<string, string>;
@@ -75,6 +78,7 @@ export class Soundtrack {
   private muted = false;
   private ducked = false;
   private effectsPlaying = 0;
+  private longEffect: AudioBufferSourceNode | null = null;
   private resumeOnVisible = false;
   private timers = new Set<number>();
 
@@ -224,9 +228,15 @@ export class Soundtrack {
     const source = ctx.createBufferSource();
     source.buffer = buffer;
     source.connect(this.master);
+    // Dos audios largos encimados son ruido: el nuevo reemplaza al anterior.
+    if (buffer.duration >= LONG_EFFECT_SECONDS) {
+      this.longEffect?.stop();
+      this.longEffect = source;
+    }
     this.effectsPlaying += 1;
     this.applyLevels(0.25);
     source.onended = () => {
+      if (this.longEffect === source) this.longEffect = null;
       this.effectsPlaying = Math.max(0, this.effectsPlaying - 1);
       this.applyLevels(0.8);
     };
@@ -258,6 +268,7 @@ export class Soundtrack {
     this.started = false;
     this.buffers.clear();
     this.effectsPlaying = 0;
+    this.longEffect = null;
     void this.ctx?.close();
     this.ctx = null;
     this.master = null;
