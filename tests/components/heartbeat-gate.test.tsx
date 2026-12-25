@@ -6,13 +6,13 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-const COPY: Letter['heartbeat'] = {
+const COPY: NonNullable<Letter['heartbeat']> = {
   prompt: 'Antes de verme, ya me escuchabas.',
   instruction: 'Apoyá el dedo acá y dejalo un ratito.',
   after: 'Ese era yo. Y desde ese día, sos mi mamá.',
 };
 
-function renderGate(copy: Letter['heartbeat']) {
+function renderGate(copy: NonNullable<Letter['heartbeat']>) {
   return render(
     <SoundtrackProvider songs={[]}>
       <PhotoViewerProvider photos={[]} birthAt="2026-05-04T14:32:00-03:00">

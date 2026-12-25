@@ -81,6 +81,8 @@ export const letterManifestSchema = z
     public: z.literal(true).optional(),
     // Nacimiento del bebé: edad en el visor y contador del final.
     birthAt: isoDateTimeSchema.optional(),
+    // Dirección de arte. Sin esto, la de siempre (papel y letra manuscrita).
+    theme: z.enum(['vinilo']).optional(),
     envelope: z.object({
       to: z.string().min(1),
       from: z.string().min(1),
@@ -90,17 +92,32 @@ export const letterManifestSchema = z
       seal: z.string().min(1).max(2).optional(),
       greeting: z.string().min(1).optional(),
     }),
-    heartbeat: z.object({
-      prompt: z.string().min(1),
-      instruction: z.string().min(1),
-      after: z.string().min(1),
-      // Foto que se revela junto al "after" ("Ese era yo…").
-      photo: photoSchema.optional(),
-      // Latidos por minuto (por defecto, los de una ecografía: 140).
-      bpm: z.number().int().min(40).max(220).optional(),
-      // Qué se apoya: un dedo (huella) o una pata.
-      icon: z.enum(['fingerprint', 'paw']).optional(),
-    }),
+    heartbeat: z
+      .object({
+        prompt: z.string().min(1),
+        instruction: z.string().min(1),
+        after: z.string().min(1),
+        // Foto que se revela junto al "after" ("Ese era yo…").
+        photo: photoSchema.optional(),
+        // Latidos por minuto (por defecto, los de una ecografía: 140).
+        bpm: z.number().int().min(40).max(220).optional(),
+        // Qué se apoya: un dedo (huella) o una pata.
+        icon: z.enum(['fingerprint', 'paw']).optional(),
+      })
+      .optional(),
+    // Apertura alternativa: la carta es un disco. Reemplaza al sobre y al
+    // latido: se saca el vinilo de la tapa y se apoya la púa.
+    record: z
+      .object({
+        title: z.string().min(1),
+        photo: photoSchema,
+        prompt: z.string().min(1),
+        instruction: z.string().min(1),
+        after: z.string().min(1),
+        // Id de `sounds`: la fritura de la púa antes de la canción.
+        sound: z.string().min(1).optional(),
+      })
+      .optional(),
     // Encabezado de carta: "Tucumán, 18 de octubre de 2026".
     dateline: z.string().min(1).optional(),
     intro: z.array(z.string().min(1)).min(1),
@@ -112,6 +129,15 @@ export const letterManifestSchema = z
       song: z.string().min(1).optional(),
       lines: z.array(z.string().min(1)).min(1),
       touchPrompt: z.string().min(1),
+      // En vez del corazón: tres estrellas que se unen con el dedo.
+      stars: z
+        .object({
+          names: z.tuple([z.string().min(1), z.string().min(1), z.string().min(1)]),
+          after: z.string().min(1),
+          // Ids de `sounds`, uno por cada estrella que se enciende.
+          sounds: z.array(z.string().min(1)).max(3).optional(),
+        })
+        .optional(),
       closing: z.array(z.string().min(1)).min(1),
       signature: z.string().min(1),
       wish: z.string().min(1),
@@ -153,6 +179,9 @@ export const letterManifestSchema = z
         message: 'La carta necesita "childId" (familia) o "public": true (con link).',
       });
     }
+    if (!manifest.heartbeat && !manifest.record) {
+      ctx.addIssue({ code: 'custom', message: 'La carta necesita "heartbeat" o "record".' });
+    }
     // Quien abre una carta con link no tiene cuenta: no puede guardar en el álbum.
     if (manifest.public && manifest.finale.photo) {
       ctx.addIssue({
@@ -179,8 +208,14 @@ export const letterManifestSchema = z
         ...(chapter.aunque?.cards ?? []).map((card) => card.media),
       ]),
       ...(manifest.finale.moment ? [manifest.finale.moment.photo] : []),
-      ...(manifest.heartbeat.photo ? [manifest.heartbeat.photo] : []),
+      ...(manifest.heartbeat?.photo ? [manifest.heartbeat.photo] : []),
+      ...(manifest.record ? [manifest.record.photo] : []),
     ];
+    for (const id of [manifest.record?.sound, ...(manifest.finale.stars?.sounds ?? [])]) {
+      if (id && !soundIds.has(id)) {
+        ctx.addIssue({ code: 'custom', message: `El sonido "${id}" no está en sounds.` });
+      }
+    }
     for (const media of photos) {
       if (media.sound && !soundIds.has(media.sound)) {
         ctx.addIssue({ code: 'custom', message: `El sonido "${media.sound}" no está en sounds.` });
@@ -193,7 +228,8 @@ type ManifestPhoto = z.infer<typeof photoSchema>;
 type ManifestVideo = z.infer<typeof videoSchema>;
 type ManifestChapter = z.infer<typeof chapterSchema>;
 type ManifestFinale = LetterManifest['finale'];
-type ManifestHeartbeat = LetterManifest['heartbeat'];
+type ManifestHeartbeat = NonNullable<LetterManifest['heartbeat']>;
+type ManifestRecord = NonNullable<LetterManifest['record']>;
 
 export type LetterPhoto = Omit<ManifestPhoto, 'path'> & { src: string };
 export type LetterVideo = Omit<ManifestVideo, 'path' | 'poster'> & {
@@ -222,14 +258,22 @@ export interface LetterHeartbeat extends Omit<ManifestHeartbeat, 'photo'> {
   photo?: LetterPhoto;
 }
 
+export interface LetterRecord extends Omit<ManifestRecord, 'photo'> {
+  photo?: LetterPhoto;
+}
+
 export interface LetterFinale extends Omit<ManifestFinale, 'moment'> {
   moment?: { photo: LetterPhoto; hint: string; after?: string };
 }
 
 /** La carta lista para el cliente: cada archivo con su URL firmada. */
 export interface Letter
-  extends Omit<LetterManifest, 'songs' | 'sounds' | 'chapters' | 'finale' | 'heartbeat'> {
-  heartbeat: LetterHeartbeat;
+  extends Omit<
+    LetterManifest,
+    'songs' | 'sounds' | 'chapters' | 'finale' | 'heartbeat' | 'record'
+  > {
+  heartbeat?: LetterHeartbeat;
+  record?: LetterRecord;
   songs: LetterSong[];
   sounds: LetterSong[];
   chapters: LetterChapter[];
@@ -252,7 +296,8 @@ export function collectStoragePaths(manifest: LetterManifest): string[] {
     if (!isPublicAsset(song.src)) paths.add(song.src);
   }
   if (manifest.finale.moment) paths.add(manifest.finale.moment.photo.path);
-  if (manifest.heartbeat.photo) paths.add(manifest.heartbeat.photo.path);
+  if (manifest.record) paths.add(manifest.record.photo.path);
+  if (manifest.heartbeat?.photo) paths.add(manifest.heartbeat.photo.path);
   return [...paths];
 }
 
@@ -312,15 +357,16 @@ export function hydrateLetter(
       ? { ...finaleRest, moment: { ...moment, photo: momentPhoto } }
       : finaleRest;
 
-  const { photo: heartbeatPhoto, ...heartbeatRest } = manifest.heartbeat;
-  const heartbeatSrc = heartbeatPhoto ? photo(heartbeatPhoto) : null;
-  const heartbeat: LetterHeartbeat = heartbeatSrc
-    ? { ...heartbeatRest, photo: heartbeatSrc }
-    : heartbeatRest;
+  // Las dos aperturas llevan una foto opcional: si no se pudo firmar, van sin ella.
+  const withPhoto = <T extends { photo?: ManifestPhoto }>({ photo: item, ...rest }: T) => {
+    const hydrated = item ? photo(item) : null;
+    return hydrated ? { ...rest, photo: hydrated } : rest;
+  };
 
   return {
     ...manifest,
-    heartbeat,
+    heartbeat: manifest.heartbeat && withPhoto(manifest.heartbeat),
+    record: manifest.record && withPhoto(manifest.record),
     songs: audio(manifest.songs),
     sounds: audio(manifest.sounds ?? []),
     chapters,
@@ -343,7 +389,8 @@ export function photosInChronologicalOrder(letter: Letter): LetterPhoto[] {
     photos.push(photo);
   };
 
-  if (letter.heartbeat.photo) add(letter.heartbeat.photo);
+  if (letter.record?.photo) add(letter.record.photo);
+  if (letter.heartbeat?.photo) add(letter.heartbeat.photo);
   for (const chapter of letter.chapters) {
     for (const media of chapter.media) {
       if (media.kind === 'photo') add(media);

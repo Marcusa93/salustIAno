@@ -63,7 +63,7 @@ export function HeartbeatGate({
   firstSongId,
   onDone,
 }: {
-  copy: Letter['heartbeat'];
+  copy: NonNullable<Letter['heartbeat']>;
   firstSongId: string | undefined;
   onDone: () => void;
 }) {

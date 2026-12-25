@@ -15,6 +15,8 @@
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-brand);
   --font-hand: var(--font-caveat), "Segoe Print", cursive;
+  /* Epígrafes y firmas: la misma manuscrita, salvo que el tema traiga otra. */
+  --font-nota: var(--font-nota-letra, var(--font-caveat)), "Segoe Print", cursive;
   --color-feed: var(--feed);
   --color-feed-soft: var(--feed-soft);
   --color-feed-foreground: var(--feed-foreground);
@@ -306,6 +308,31 @@
     --font-brand-variation: normal;
   }
 
+  /*
+   * Tema "vinilo": una carta que es un disco de los 70. Ciruela, durazno y
+   * mostaza; títulos gordos, texto de sobre interno y epígrafes a mano.
+   */
+  .carta-vinilo {
+    --font-caveat: var(--font-vinilo-texto);
+    --font-nota-letra: var(--font-vinilo-nota);
+    --carta-night: oklch(0.21 0.06 350);
+    --carta-night-foreground: oklch(0.95 0.025 70);
+    --carta-glow: oklch(0.8 0.145 75);
+    --carta-paper: oklch(0.945 0.035 58);
+    --carta-paper-edge: oklch(0.885 0.055 52);
+    --carta-ink: oklch(0.31 0.09 355);
+    --carta-ink-soft: oklch(0.48 0.08 8);
+    --carta-rose: oklch(0.67 0.17 36);
+    --carta-polaroid: oklch(0.985 0.012 72);
+    --carta-tape: oklch(0.8 0.13 75 / 0.7);
+    --carta-seal: oklch(0.55 0.17 32);
+    --carta-shadow: oklch(0.25 0.06 350 / 0.35);
+  }
+  .carta-vinilo,
+  .carta-vinilo .letter-serif {
+    --font-brand: var(--font-vinilo-titulo), Georgia, serif;
+  }
+
   h1,
   h2 {
     font-family: var(--font-brand);
@@ -539,6 +566,20 @@
   ::view-transition-new(*) {
     animation: none !important;
   }
+}
+
+/* Tema vinilo: la serif del texto es más grande que la manuscrita. */
+.carta-vinilo .carta-texto {
+  font-size: 1.28rem;
+  line-height: 1.55;
+}
+.carta-vinilo .carta-texto[data-size="lg"] {
+  font-size: 1.42rem;
+  line-height: 1.5;
+}
+.carta-vinilo .font-display,
+.carta-vinilo .italic {
+  font-style: normal;
 }
 
 /* Cartas: latido (lub-dub) al ritmo de --beat y corazones que suben. */

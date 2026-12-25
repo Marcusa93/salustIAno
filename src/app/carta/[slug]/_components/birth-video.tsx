@@ -72,7 +72,7 @@ export function BirthVideo({ video, tilt }: { video: LetterVideo; tilt: number }
             onClick={withSound ? backToSilent : listen}
             aria-pressed={withSound}
             className={cn(
-              '-translate-x-1/2 absolute bottom-3 left-1/2 flex items-center gap-2 rounded-full px-4 py-2 font-hand text-xl shadow-lg backdrop-blur-md transition-colors',
+              '-translate-x-1/2 absolute bottom-3 left-1/2 flex items-center gap-2 rounded-full px-4 py-2 font-nota text-xl shadow-lg backdrop-blur-md transition-colors',
               withSound
                 ? 'bg-carta-night/60 text-carta-night-foreground'
                 : 'bg-carta-polaroid/85 text-carta-ink',
@@ -85,12 +85,12 @@ export function BirthVideo({ video, tilt }: { video: LetterVideo; tilt: number }
       </div>
       <figcaption className="flex flex-col px-1 pt-3">
         {video.caption && (
-          <span className="font-hand text-[1.6rem] text-carta-ink leading-tight">
+          <span className="font-nota text-[1.6rem] text-carta-ink leading-tight">
             {video.caption}
           </span>
         )}
         {video.takenAt && (
-          <span className="self-end font-hand text-carta-ink-soft text-sm">
+          <span className="self-end font-nota text-carta-ink-soft text-sm">
             {polaroidDateLabel(video.takenAt)}
           </span>
         )}
