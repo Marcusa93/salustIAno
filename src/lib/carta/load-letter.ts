@@ -8,6 +8,7 @@ import {
   collectStoragePaths,
   hydrateLetter,
   letterManifestSchema,
+  opensWithKey,
 } from '@/lib/carta/manifest';
 import { letterMemoryTag, memoriesFromItems } from '@/lib/carta/memories';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -107,6 +108,17 @@ export async function loadPublicLetter(slug: string): Promise<LoadLetterResult> 
   if (!read.ok) return read;
   if (read.manifest.public !== true) return { ok: false, reason: 'forbidden' };
   return { ok: true, letter: await signLetter(read.bucket, read.manifest) };
+}
+
+/**
+ * Carga una carta de la familia con la clave de su enlace, sin cuenta. Va
+ * marcada como pública (no ofrece volver a la app) y sin las fotos del álbum.
+ */
+export async function loadLetterByKey(slug: string, key: string): Promise<LoadLetterResult> {
+  const read = await readManifest(slug);
+  if (!read.ok) return read;
+  if (!opensWithKey(read.manifest, key)) return { ok: false, reason: 'forbidden' };
+  return { ok: true, letter: { ...(await signLetter(read.bucket, read.manifest)), public: true } };
 }
 
 /**

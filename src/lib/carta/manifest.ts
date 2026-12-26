@@ -81,6 +81,12 @@ export const letterManifestSchema = z
     // Carta para alguien de afuera de la familia: se abre con su link, sin
     // cuenta. Solo la sirve una ruta propia (ej. /tibu), nunca /carta/[slug].
     public: z.literal(true).optional(),
+    // Carta de la familia que además se abre con un enlace, sin cuenta:
+    // /compartir/carta/<slug>/<linkKey>. Para cerrarlo, sacar la clave.
+    linkKey: z
+      .string()
+      .regex(/^[A-Za-z0-9_-]{16,}$/, 'La clave del enlace es corta o inválida.')
+      .optional(),
     // Nacimiento del bebé: edad en el visor y contador del final.
     birthAt: isoDateTimeSchema.optional(),
     // Dirección de arte. Sin esto, la de siempre (papel y letra manuscrita).
@@ -296,7 +302,7 @@ export interface LetterFinale extends Omit<ManifestFinale, 'moment'> {
 export interface Letter
   extends Omit<
     LetterManifest,
-    'songs' | 'sounds' | 'chapters' | 'finale' | 'heartbeat' | 'record'
+    'songs' | 'sounds' | 'chapters' | 'finale' | 'heartbeat' | 'record' | 'linkKey'
   > {
   heartbeat?: LetterHeartbeat;
   record?: LetterRecord;
@@ -306,6 +312,11 @@ export interface Letter
   finale: LetterFinale;
   /** Fotos que se sacaron desde el final de la carta (viven en el álbum). */
   memories: LetterPhoto[];
+}
+
+/** Si esta clave abre la carta. Sin `linkKey` en el manifest, ninguna. */
+export function opensWithKey(manifest: Pick<LetterManifest, 'linkKey'>, key: string): boolean {
+  return manifest.linkKey !== undefined && manifest.linkKey === key;
 }
 
 /** Todos los paths del bucket que la carta necesita firmar. */
@@ -397,8 +408,10 @@ export function hydrateLetter(
     return hydrated ? { ...rest, photo: hydrated } : rest;
   };
 
+  // La clave del enlace no viaja al navegador.
+  const { linkKey: _linkKey, ...shared } = manifest;
   return {
-    ...manifest,
+    ...shared,
     heartbeat: manifest.heartbeat && withPhoto(manifest.heartbeat),
     record: manifest.record && withPhoto(manifest.record),
     songs: audio(manifest.songs),
