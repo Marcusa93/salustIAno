@@ -4,7 +4,7 @@ import Link from 'next/link';
 import type * as React from 'react';
 
 /**
- * Layout para rutas públicas /compartir/*. Sin sidebar/bottom-nav ni user
+ * Layout para rutas públicas /compartir/* (menos las cartas, que ocupan toda la pantalla). Sin sidebar/bottom-nav ni user
  * menu — la página la abre alguien que no necesariamente tiene cuenta
  * (la abuela, un amigo de la familia). Solo logo + footer + el backdrop.
  */
