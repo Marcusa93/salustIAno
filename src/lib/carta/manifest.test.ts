@@ -4,6 +4,7 @@ import {
   collectStoragePaths,
   hydrateLetter,
   letterManifestSchema,
+  opensWithKey,
   photosInChronologicalOrder,
 } from './manifest';
 
@@ -191,6 +192,25 @@ describe('cartas con link (para alguien de afuera de la familia)', () => {
     const manifest = publicManifest();
     manifest.finale.counter = { label: 'Te quiero hace', since: '2013-05-01T12:00:00-03:00' };
     expect(letterManifestSchema.safeParse(manifest).success).toBe(true);
+  });
+});
+
+describe('carta de la familia con enlace', () => {
+  const key = 'abcDEF123_-xyz789';
+
+  it('abre solo con su clave exacta, y con ninguna si no tiene', () => {
+    expect(opensWithKey({ linkKey: key }, key)).toBe(true);
+    expect(opensWithKey({ linkKey: key }, `${key}x`)).toBe(false);
+    expect(opensWithKey({}, 'undefined')).toBe(false);
+    expect(opensWithKey({}, '')).toBe(false);
+  });
+
+  it('exige una clave larga y no se la manda al navegador', () => {
+    expect(letterManifestSchema.safeParse({ ...baseManifest(), linkKey: 'corta' }).success).toBe(
+      false,
+    );
+    const manifest = letterManifestSchema.parse({ ...baseManifest(), linkKey: key });
+    expect(JSON.stringify(hydrateLetter(manifest, (path) => `u:${path}`))).not.toContain(key);
   });
 });
 
