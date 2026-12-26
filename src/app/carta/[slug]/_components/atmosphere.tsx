@@ -34,7 +34,7 @@ export function NightSky({ className }: { className?: string }) {
       aria-hidden
       className={cn('pointer-events-none absolute inset-0 overflow-hidden', className)}
     >
-      <div className="-translate-x-1/2 absolute top-[-20%] left-1/2 size-[42rem] rounded-full bg-carta-glow/10 blur-3xl" />
+      <div className="-translate-x-1/2 absolute top-[-20%] left-1/2 size-[52rem] bg-[radial-gradient(closest-side,var(--color-carta-glow),transparent)] opacity-10" />
       {STARS.map(([left, top, delay], i) => (
         <span
           key={`${left}-${top}`}
@@ -49,19 +49,13 @@ export function NightSky({ className }: { className?: string }) {
   );
 }
 
-/** Grano de papel: ruido SVG muy tenue multiplicado sobre el fondo. */
+/** Grano de papel: una textura ya dibujada. Un filtro SVG en vivo traba Safari. */
 export function PaperGrain() {
   return (
-    <svg
+    <div
       aria-hidden
-      className="pointer-events-none fixed inset-0 z-0 size-full opacity-[0.07] mix-blend-multiply"
-    >
-      <filter id="carta-grain">
-        <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" stitchTiles="stitch" />
-        <feColorMatrix type="saturate" values="0" />
-      </filter>
-      <rect width="100%" height="100%" filter="url(#carta-grain)" />
-    </svg>
+      className="pointer-events-none fixed inset-0 z-0 bg-[length:160px_160px] bg-[url(/textures/grano.png)] opacity-15"
+    />
   );
 }
 
@@ -71,7 +65,7 @@ export function Tape({ className, style }: { className?: string; style?: CSSProp
     <span
       aria-hidden
       className={cn(
-        'absolute z-10 h-6 w-20 bg-carta-tape shadow-[0_1px_2px_var(--carta-shadow)] backdrop-blur-[1px]',
+        'absolute z-10 h-6 w-20 bg-carta-tape shadow-[0_1px_2px_var(--carta-shadow)]',
         className,
       )}
       style={style}

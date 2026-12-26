@@ -4,8 +4,8 @@ import { polaroidDateLabel } from '@/lib/carta/dates';
 import type { LetterVideo } from '@/lib/carta/manifest';
 import { cn } from '@/lib/utils';
 import { Volume2 } from 'lucide-react';
-import { motion } from 'motion/react';
-import { useRef, useState } from 'react';
+import { motion, useInView } from 'motion/react';
+import { useEffect, useRef, useState } from 'react';
 import { Tape } from './atmosphere';
 import { useSoundtrack } from './soundtrack-provider';
 
@@ -18,6 +18,15 @@ export function BirthVideo({ video, tilt }: { video: LetterVideo; tilt: number }
   const { soundtrack } = useSoundtrack();
   const ref = useRef<HTMLVideoElement>(null);
   const [withSound, setWithSound] = useState(false);
+  const near = useInView(ref, { margin: '200px 0px' });
+
+  // Fuera de pantalla no corre: gasta batería y traba el desplazamiento.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (near) el.play().catch(() => {});
+    else if (el.muted) el.pause();
+  }, [near]);
 
   const listen = () => {
     const el = ref.current;
@@ -59,7 +68,6 @@ export function BirthVideo({ video, tilt }: { video: LetterVideo; tilt: number }
           aria-label={video.alt}
           muted
           loop
-          autoPlay
           playsInline
           preload="metadata"
           onEnded={backToSilent}
@@ -72,7 +80,7 @@ export function BirthVideo({ video, tilt }: { video: LetterVideo; tilt: number }
             onClick={withSound ? backToSilent : listen}
             aria-pressed={withSound}
             className={cn(
-              '-translate-x-1/2 absolute bottom-3 left-1/2 flex items-center gap-2 rounded-full px-4 py-2 font-nota text-xl shadow-lg backdrop-blur-md transition-colors',
+              '-translate-x-1/2 absolute bottom-3 left-1/2 flex items-center gap-2 rounded-full px-4 py-2 font-nota text-xl shadow-lg transition-colors',
               withSound
                 ? 'bg-carta-night/60 text-carta-night-foreground'
                 : 'bg-carta-polaroid/85 text-carta-ink',

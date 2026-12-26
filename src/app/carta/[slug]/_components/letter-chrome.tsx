@@ -19,7 +19,7 @@ export function ExitLetterLink({ tone = 'paper' }: { tone?: 'paper' | 'night' })
       href="/home"
       aria-label="Salir de la carta y volver a Salu"
       className={cn(
-        'fixed top-[calc(env(safe-area-inset-top)+0.6rem)] left-4 z-50 grid size-10 place-items-center rounded-full shadow-sm ring-1 backdrop-blur-md transition-transform active:scale-95',
+        'fixed top-[calc(env(safe-area-inset-top)+0.6rem)] left-4 z-50 grid size-10 place-items-center rounded-full shadow-sm ring-1 transition-transform active:scale-95',
         tone === 'paper'
           ? 'bg-carta-paper/80 text-carta-ink ring-carta-ink/10'
           : 'bg-carta-night-foreground/10 text-carta-night-foreground ring-carta-night-foreground/15',
@@ -84,7 +84,7 @@ export function ChapterRail({
           className="h-[3px] origin-left bg-carta-glow"
           style={{ scaleX: progress }}
         />
-        <div className="flex flex-col items-center gap-2 px-16 pt-3">
+        <div className="flex flex-col items-center gap-2 px-14 pt-3">
           <AnimatePresence mode="wait">
             {current && (
               <motion.button
@@ -94,7 +94,7 @@ export function ChapterRail({
                 aria-expanded={indexOpen}
                 aria-controls={indexId}
                 aria-label={`${current.label}, ${current.title}. Ver los capítulos`}
-                className="pointer-events-auto flex items-center gap-2 rounded-full bg-carta-paper/80 px-4 py-1.5 font-display text-carta-ink text-sm shadow-[0_4px_14px_-8px_var(--carta-shadow)] backdrop-blur-md"
+                className="pointer-events-auto flex max-w-full items-center gap-2 whitespace-nowrap rounded-full bg-carta-paper/95 px-3.5 py-1.5 font-display text-[0.82rem] text-carta-ink shadow-[0_4px_14px_-8px_var(--carta-shadow)]"
                 initial={{ opacity: 0, y: -8 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
@@ -117,7 +117,7 @@ export function ChapterRail({
             {songVisible && nowPlaying && !indexOpen && (
               <motion.p
                 key={nowPlaying.id}
-                className="flex items-center gap-1.5 rounded-full bg-carta-night/75 px-3 py-1 text-carta-night-foreground text-xs backdrop-blur-md"
+                className="flex items-center gap-1.5 rounded-full bg-carta-night/90 px-3 py-1 text-carta-night-foreground text-xs"
                 initial={{ opacity: 0, y: -6 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -6 }}
@@ -139,7 +139,7 @@ export function ChapterRail({
               type="button"
               aria-label="Cerrar los capítulos"
               onClick={() => setIndexOpen(false)}
-              className="fixed inset-0 z-40 bg-carta-night/20 backdrop-blur-[2px]"
+              className="fixed inset-0 z-40 bg-carta-night/20"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -201,7 +201,7 @@ export function SoundToggle() {
       onClick={() => setMuted(!muted)}
       aria-label={muted ? 'Activar la música' : 'Silenciar la música'}
       aria-pressed={muted}
-      className="fixed right-4 bottom-[calc(env(safe-area-inset-bottom)+1rem)] z-40 grid size-11 place-items-center rounded-full bg-carta-night/80 text-carta-night-foreground shadow-lg ring-1 ring-carta-night-foreground/20 backdrop-blur-md transition-transform active:scale-95"
+      className="fixed right-4 bottom-[calc(env(safe-area-inset-bottom)+1rem)] z-40 grid size-11 place-items-center rounded-full bg-carta-night/80 text-carta-night-foreground shadow-lg ring-1 ring-carta-night-foreground/20 transition-transform active:scale-95"
     >
       {muted ? (
         <VolumeX className="size-5" aria-hidden />
