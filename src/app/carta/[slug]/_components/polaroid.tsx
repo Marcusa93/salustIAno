@@ -4,16 +4,12 @@ import { polaroidDateLabel } from '@/lib/carta/dates';
 import type { LetterPhoto } from '@/lib/carta/manifest';
 import { cn } from '@/lib/utils';
 import { Volume2 } from 'lucide-react';
-import { motion, useAnimationControls } from 'motion/react';
-import { useState } from 'react';
+import { motion, useAnimationControls, useInView } from 'motion/react';
+import { useEffect, useRef, useState } from 'react';
 import { Tape } from './atmosphere';
 import { LivingPhoto } from './living-photo';
 import { usePhotoViewer } from './photo-viewer';
 import { useOptionalSoundtrack } from './soundtrack-provider';
-
-// "Revelado" de foto instantánea: arranca lavada y cálida, y toma color.
-const UNDEVELOPED = 'saturate(0.1) sepia(0.55) brightness(1.4) contrast(0.7)';
-const DEVELOPED = 'saturate(1) sepia(0) brightness(1) contrast(1)';
 
 /**
  * Foto instantánea con cinta, que se "revela" al aparecer. Tocarla abre el
@@ -41,6 +37,13 @@ export function Polaroid({
   const soundtrack = useOptionalSoundtrack()?.soundtrack;
   const bounce = useAnimationControls();
   const [played, setPlayed] = useState(false);
+  const image = useRef<HTMLImageElement>(null);
+  const seen = useInView(image, { once: true, amount: 0.4 });
+  const [loaded, setLoaded] = useState(false);
+  // Si ya estaba en caché, onLoad pudo dispararse antes de hidratar.
+  useEffect(() => {
+    if (image.current?.complete) setLoaded(true);
+  }, []);
   const large = size === 'lg';
   const sound = soundtrack ? photo.sound : undefined;
 
@@ -85,7 +88,9 @@ export function Polaroid({
           sound ? 'cursor-pointer' : 'cursor-zoom-in',
         )}
       >
-        <motion.img
+        <img
+          ref={image}
+          onLoad={() => setLoaded(true)}
           src={photo.src}
           alt={photo.alt}
           width={photo.width}
@@ -93,16 +98,22 @@ export function Polaroid({
           loading="lazy"
           decoding="async"
           draggable={false}
-          initial={develop ? { filter: UNDEVELOPED } : false}
-          whileInView={develop ? { filter: DEVELOPED } : undefined}
-          viewport={{ once: true, amount: 0.4 }}
-          transition={{ duration: 2.6, ease: 'easeOut', delay: 0.2 }}
           // La grande se ve entera; las chicas, recortadas parejas como en una tira.
           style={large ? { aspectRatio: `${photo.width} / ${photo.height}` } : undefined}
           className={cn(
             'w-full bg-carta-paper-edge',
             photo.fit === 'contain' ? 'object-contain' : 'object-cover',
             !large && 'aspect-[4/5]',
+          )}
+        />
+        {/* El "revelado": un velo claro que se va cuando la foto está cargada y a
+            la vista. Solo cambia la opacidad: un filtro animado traba el celular. */}
+        <span
+          aria-hidden
+          className={cn(
+            'pointer-events-none absolute inset-0 bg-carta-paper-edge transition-opacity ease-out',
+            develop ? 'duration-[2400ms]' : 'duration-500',
+            loaded && (seen || !develop) ? 'opacity-0' : 'opacity-100',
           )}
         />
         {large && photo.motionSrc && <LivingPhoto src={photo.motionSrc} />}

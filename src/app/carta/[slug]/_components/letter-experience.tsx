@@ -58,6 +58,30 @@ export function LetterExperience({ letter }: { letter: Letter }) {
     );
   }, [letter.slug, letter.chapters]);
 
+  // Las fotos se van bajando de a una desde la apertura, para que ya estén
+  // cuando llegue a ellas.
+  useEffect(() => {
+    let cancelled = false;
+    const photos = letter.chapters.flatMap((chapter) => [
+      ...chapter.media.filter((media) => media.kind === 'photo'),
+      ...(chapter.aunque?.cards ?? []).map((card) => card.media),
+    ]);
+    void (async () => {
+      for (const { src } of photos) {
+        if (cancelled) return;
+        await new Promise<void>((resolve) => {
+          const image = new Image();
+          image.onload = () => resolve();
+          image.onerror = () => resolve();
+          image.src = src;
+        });
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [letter.chapters]);
+
   const resumeLabel =
     resumeFrom === null
       ? null

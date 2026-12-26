@@ -33,15 +33,12 @@ export function Vinyl({
   spinning: boolean;
 }) {
   return (
-    <motion.div
+    <div
       aria-hidden
-      className="relative size-full rounded-full bg-[repeating-radial-gradient(circle_at_center,#17090f_0_2px,#2a141d_2px_4px)] shadow-[0_22px_44px_-14px_rgb(0_0_0/0.7)]"
-      animate={spinning ? { rotate: 360 } : { rotate: 0 }}
-      transition={
-        spinning
-          ? { duration: 3.6, ease: 'linear', repeat: Number.POSITIVE_INFINITY }
-          : { duration: 0 }
-      }
+      className={cn(
+        'relative size-full rounded-full bg-[repeating-radial-gradient(circle_at_center,#17090f_0_2px,#2a141d_2px_4px)] shadow-[0_22px_44px_-14px_rgb(0_0_0/0.7)]',
+        spinning && 'animate-[spin_3.6s_linear_infinite] motion-reduce:animate-none',
+      )}
     >
       <span className="absolute inset-0 rounded-full bg-[conic-gradient(from_30deg,transparent_0_8%,rgb(255_255_255/0.13)_14%,transparent_21%_52%,rgb(255_255_255/0.1)_60%,transparent_68%)]" />
       <span className="absolute inset-[30%] overflow-hidden rounded-full border-4 border-carta-glow bg-carta-rose">
@@ -50,7 +47,7 @@ export function Vinyl({
         )}
       </span>
       <span className="-translate-x-1/2 -translate-y-1/2 absolute top-1/2 left-1/2 size-2.5 rounded-full bg-carta-night ring-2 ring-carta-paper" />
-    </motion.div>
+    </div>
   );
 }
 

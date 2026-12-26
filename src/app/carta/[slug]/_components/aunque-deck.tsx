@@ -53,8 +53,8 @@ export function AunqueDeck({ aunque }: { aunque: Aunque }) {
             <motion.p
               key="reveal"
               className="absolute inset-0 flex items-center justify-center text-center font-display text-[2.4rem] text-carta-ink italic leading-tight"
-              initial={{ opacity: 0, scale: 0.9, filter: 'blur(8px)' }}
-              animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
+              initial={{ opacity: 0, scale: 0.94 }}
+              animate={{ opacity: 1, scale: 1 }}
               transition={{ delay: 0.35, duration: 1.4, ease: easeWarm }}
             >
               {aunque.reveal}
