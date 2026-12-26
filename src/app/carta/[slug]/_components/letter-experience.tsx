@@ -186,7 +186,12 @@ function LetterPaper({ letter, startAt }: { letter: Letter; startAt: string | nu
         <Handwritten paragraphs={letter.intro} size="lg" />
 
         {letter.chapters.map((chapter) => (
-          <ChapterSection key={chapter.id} chapter={chapter} onEnter={enterChapter} />
+          <ChapterSection
+            key={chapter.id}
+            chapter={chapter}
+            developAll={letter.theme !== 'vinilo'}
+            onEnter={enterChapter}
+          />
         ))}
       </article>
 
@@ -195,6 +200,7 @@ function LetterPaper({ letter, startAt }: { letter: Letter; startAt: string | nu
           slug={letter.slug}
           finale={letter.finale}
           birthAt={letter.birthAt}
+          recordPhoto={letter.record?.photo}
           canExit={!letter.public}
           memories={letter.memories}
           onEnter={enterFinale}

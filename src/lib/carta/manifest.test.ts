@@ -277,6 +277,44 @@ describe('hydrateLetter', () => {
   });
 });
 
+describe('fotos que se mueven, créditos y pista oculta', () => {
+  const extended = () => {
+    const manifest = baseManifest();
+    nth(manifest.chapters, 1).media = [
+      { ...photo('fotos/35.jpg', '2026-09-07T14:10:15-03:00'), motion: 'vivas/35.mp4' },
+    ];
+    manifest.sounds = [{ id: 'voz', title: 'La voz', src: 'sonidos/voz.mp3' }];
+    manifest.finale.credits = { title: 'Créditos', items: [{ role: 'Risas', name: 'Salu' }] };
+    manifest.finale.hidden = { title: 'Pista oculta', hint: 'Escuchar', sound: 'voz' };
+    return manifest;
+  };
+
+  it('firma el clip y lo entrega junto a su foto', () => {
+    const manifest = extended();
+    expect(letterManifestSchema.safeParse(manifest).success).toBe(true);
+    expect(collectStoragePaths(manifest)).toContain('vivas/35.mp4');
+    const letter = hydrateLetter(manifest, (path) => `u:${path}`);
+    const media = nth(nth(letter.chapters, 1).media, 0);
+    expect(media).toMatchObject({ src: 'u:fotos/35.jpg', motionSrc: 'u:vivas/35.mp4' });
+    expect(media).not.toHaveProperty('motion');
+  });
+
+  it('sin el clip, queda la foto; sin el audio, no hay pista oculta', () => {
+    const letter = hydrateLetter(extended(), (path) =>
+      path.startsWith('vivas/') || path.startsWith('sonidos/') ? undefined : `u:${path}`,
+    );
+    expect(nth(nth(letter.chapters, 1).media, 0)).not.toHaveProperty('motionSrc');
+    expect(letter.finale.hidden).toBeUndefined();
+    expect(letter.finale.credits?.title).toBe('Créditos');
+  });
+
+  it('rechaza una pista oculta sin su sonido', () => {
+    const manifest = extended();
+    manifest.sounds = [];
+    expect(letterManifestSchema.safeParse(manifest).success).toBe(false);
+  });
+});
+
 describe('photosInChronologicalOrder', () => {
   it('ordena todas las fotos por fecha e incluye las tarjetas, pero no el video', () => {
     const manifest = baseManifest();

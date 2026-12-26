@@ -25,7 +25,13 @@ const DRAG_SLOP_PX = 6;
 
 const STRIPES = ['bg-carta-glow', 'bg-carta-rose', 'bg-carta-seal'] as const;
 
-function Vinyl({ photo, spinning }: { photo: LetterRecord['photo']; spinning: boolean }) {
+export function Vinyl({
+  photo,
+  spinning,
+}: {
+  photo: LetterRecord['photo'];
+  spinning: boolean;
+}) {
   return (
     <motion.div
       aria-hidden

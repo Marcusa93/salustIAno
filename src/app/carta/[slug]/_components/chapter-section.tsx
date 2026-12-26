@@ -27,9 +27,12 @@ function FeaturedMedia({ media, tilt }: { media: LetterMedia; tilt: number }) {
  */
 export function ChapterSection({
   chapter,
+  developAll,
   onEnter,
 }: {
   chapter: LetterChapter;
+  /** Si también se revelan las fotos chicas, o solo la principal. */
+  developAll: boolean;
   onEnter: (chapter: LetterChapter) => void;
 }) {
   const featured = chapter.media.find((media) => media.featured) ?? chapter.media[0];
@@ -76,7 +79,7 @@ export function ChapterSection({
               {media.kind === 'video' ? (
                 <BirthVideo video={media} tilt={tiltAt(i)} />
               ) : (
-                <Polaroid photo={media} tilt={tiltAt(i + 3)} />
+                <Polaroid photo={media} tilt={tiltAt(i + 3)} develop={developAll} />
               )}
             </li>
           ))}

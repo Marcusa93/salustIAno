@@ -38,6 +38,7 @@ interface Deck {
 
 export const CROSSFADE_SECONDS = 2.5;
 export const DUCK_LEVEL = 0.12;
+const SILENCE_FADE_SECONDS = 2.5;
 
 const noop = () => {};
 
@@ -77,6 +78,7 @@ export class Soundtrack {
   private started = false;
   private muted = false;
   private ducked = false;
+  private silenced = false;
   private effectsPlaying = 0;
   private longEffect: AudioBufferSourceNode | null = null;
   private resumeOnVisible = false;
@@ -190,6 +192,13 @@ export class Soundtrack {
     this.applyLevels();
   }
 
+  /** Apaga la música del todo, de a poco; los efectos se siguen oyendo. */
+  setSilenced(silenced: boolean): void {
+    if (this.silenced === silenced) return;
+    this.silenced = silenced;
+    this.applyLevels(SILENCE_FADE_SECONDS);
+  }
+
   setMuted(muted: boolean): void {
     this.muted = muted;
     this.applyLevels();
@@ -218,12 +227,13 @@ export class Soundtrack {
   /**
    * Hace sonar un efecto (ej. la risa) por encima de la música, que baja
    * mientras dura. Funciona fuera de un gesto: el contexto ya está andando.
+   * Devuelve si llegó a sonar; `onEnded` avisa cuando termina.
    */
-  async playEffect(id: string): Promise<void> {
+  async playEffect(id: string, onEnded?: () => void): Promise<boolean> {
     this.preloadEffect(id);
     const buffer = await this.buffers.get(id);
     const ctx = this.ctx;
-    if (!buffer || !ctx || !this.master) return;
+    if (!buffer || !ctx || !this.master) return false;
 
     const source = ctx.createBufferSource();
     source.buffer = buffer;
@@ -239,8 +249,10 @@ export class Soundtrack {
       if (this.longEffect === source) this.longEffect = null;
       this.effectsPlaying = Math.max(0, this.effectsPlaying - 1);
       this.applyLevels(0.8);
+      onEnded?.();
     };
     source.start();
+    return true;
   }
 
   /** Pausa todo si la app pasa a segundo plano y lo retoma al volver. */
@@ -276,7 +288,8 @@ export class Soundtrack {
   }
 
   private applyLevels(seconds = 0.6): void {
-    const musicLevel = this.ducked || this.effectsPlaying > 0 ? DUCK_LEVEL : 1;
+    const audible = this.ducked || this.effectsPlaying > 0 ? DUCK_LEVEL : 1;
+    const musicLevel = this.silenced ? 0 : audible;
     if (this.ctx && this.master && this.music) {
       rampParam(this.ctx, this.master.gain, this.muted ? 0 : 1, seconds);
       rampParam(this.ctx, this.music.gain, musicLevel, seconds);
