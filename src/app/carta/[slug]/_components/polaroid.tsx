@@ -7,6 +7,7 @@ import { Volume2 } from 'lucide-react';
 import { motion, useAnimationControls } from 'motion/react';
 import { useState } from 'react';
 import { Tape } from './atmosphere';
+import { LivingPhoto } from './living-photo';
 import { usePhotoViewer } from './photo-viewer';
 import { useOptionalSoundtrack } from './soundtrack-provider';
 
@@ -22,6 +23,7 @@ export function Polaroid({
   photo,
   tilt,
   size = 'sm',
+  develop = true,
   className,
   soundHint = 'Tocame',
   onSoundPlayed,
@@ -29,6 +31,8 @@ export function Polaroid({
   photo: LetterPhoto;
   tilt: number;
   size?: 'sm' | 'lg';
+  /** Si se revela al aparecer. Sin esto, entra ya con sus colores. */
+  develop?: boolean;
   className?: string;
   soundHint?: string;
   onSoundPlayed?: () => void;
@@ -89,8 +93,8 @@ export function Polaroid({
           loading="lazy"
           decoding="async"
           draggable={false}
-          initial={{ filter: UNDEVELOPED }}
-          whileInView={{ filter: DEVELOPED }}
+          initial={develop ? { filter: UNDEVELOPED } : false}
+          whileInView={develop ? { filter: DEVELOPED } : undefined}
           viewport={{ once: true, amount: 0.4 }}
           transition={{ duration: 2.6, ease: 'easeOut', delay: 0.2 }}
           // La grande se ve entera; las chicas, recortadas parejas como en una tira.
@@ -101,6 +105,7 @@ export function Polaroid({
             !large && 'aspect-[4/5]',
           )}
         />
+        {large && photo.motionSrc && <LivingPhoto src={photo.motionSrc} />}
         {sound && (
           <span
             aria-hidden

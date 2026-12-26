@@ -25,7 +25,13 @@ const DRAG_SLOP_PX = 6;
 
 const STRIPES = ['bg-carta-glow', 'bg-carta-rose', 'bg-carta-seal'] as const;
 
-function Vinyl({ photo, spinning }: { photo: LetterRecord['photo']; spinning: boolean }) {
+export function Vinyl({
+  photo,
+  spinning,
+}: {
+  photo: LetterRecord['photo'];
+  spinning: boolean;
+}) {
   return (
     <motion.div
       aria-hidden
@@ -191,8 +197,9 @@ export function RecordOpening({
               onClick={open}
               aria-label={`Abrir el disco. ${envelope.to}, ${envelope.from}`}
               className="relative aspect-square w-full max-w-[19rem] cursor-pointer outline-none focus-visible:ring-4 focus-visible:ring-carta-glow/60"
-              initial={{ opacity: 0, y: 24, rotate: -3 }}
-              animate={{ opacity: 1, y: opening ? 50 : 0, rotate: opening ? 0 : -2 }}
+              // Sin fundido: la tapa ya viene dibujada del servidor, aunque el celu tarde en arrancar.
+              initial={{ y: 24, rotate: -3 }}
+              animate={{ y: opening ? 50 : 0, rotate: opening ? 0 : -2 }}
               transition={{ duration: 0.9, ease: easeWarm }}
             >
               <motion.span

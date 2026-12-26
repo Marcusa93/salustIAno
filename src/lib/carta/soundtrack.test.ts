@@ -34,6 +34,7 @@ class FakeBufferSource {
   connectedTo: unknown = null;
   onended: (() => void) | null = null;
   start = vi.fn();
+  stop = vi.fn();
   connect<T>(node: T): T {
     this.connectedTo = node;
     return node;
@@ -228,6 +229,35 @@ describe('Soundtrack', () => {
     await soundtrack.playEffect('risa');
     expect(nth(contexts, 0).decodeAudioData).toHaveBeenCalledTimes(1);
     expect(nth(contexts, 0).sources).toHaveLength(2);
+  });
+
+  it('un efecto largo reemplaza al que estaba sonando', async () => {
+    const { soundtrack, contexts } = setup([{ id: 'risa', src: 'https://storage.test/risa.mp3' }]);
+    soundtrack.unlock();
+    const ctx = nth(contexts, 0);
+    ctx.decodeAudioData.mockResolvedValue({ duration: 45 });
+    await soundtrack.playEffect('risa');
+    await soundtrack.playEffect('risa');
+    expect(nth(ctx.sources, 0).stop).toHaveBeenCalledTimes(1);
+    expect(nth(ctx.sources, 1).stop).not.toHaveBeenCalled();
+  });
+
+  it('silencia la música sin tocar los efectos, y avisa cuando uno termina', async () => {
+    const { soundtrack, gains, contexts } = setup([
+      { id: 'voz', src: 'https://storage.test/voz.mp3' },
+    ]);
+    soundtrack.unlock();
+    soundtrack.setSilenced(true);
+    expect(nth(gains, 1).gain.target).toBe(0);
+    const ended = vi.fn();
+    expect(await soundtrack.playEffect('voz', ended)).toBe(true);
+    expect(nth(gains, 0).gain.target).toBe(1);
+    expect(nth(gains, 1).gain.target).toBe(0);
+    nth(nth(contexts, 0).sources, 0).onended?.();
+    expect(ended).toHaveBeenCalledTimes(1);
+    soundtrack.setSilenced(false);
+    expect(nth(gains, 1).gain.target).toBe(1);
+    expect(await soundtrack.playEffect('no-existe', ended)).toBe(false);
   });
 
   it('ignora efectos desconocidos o antes de desbloquear', async () => {

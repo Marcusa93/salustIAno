@@ -55,6 +55,7 @@ for (const chapter of manifest.chapters ?? []) {
   for (const media of chapter.media ?? []) {
     files.add(media.path);
     if (media.poster) files.add(media.poster);
+    if (media.motion) files.add(media.motion);
   }
   for (const card of chapter.aunque?.cards ?? []) files.add(card.media.path);
 }

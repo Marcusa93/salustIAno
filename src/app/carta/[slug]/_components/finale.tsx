@@ -10,8 +10,10 @@ import { AnimatePresence, motion, useTransform } from 'motion/react';
 import Link from 'next/link';
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { NightSky } from './atmosphere';
+import { BackCover } from './back-cover';
 import { Constellation } from './constellation';
 import { Handwritten } from './handwritten';
+import { HiddenTrack } from './hidden-track';
 import { LetterSelfie } from './letter-selfie';
 import { usePhotoViewer } from './photo-viewer';
 import { Polaroid } from './polaroid';
@@ -58,6 +60,7 @@ export function Finale({
   slug,
   finale,
   birthAt,
+  recordPhoto,
   canExit,
   memories,
   onEnter,
@@ -65,6 +68,8 @@ export function Finale({
   slug: string;
   finale: Letter['finale'];
   birthAt?: string;
+  /** La foto de la etiqueta del disco, para la pista oculta. */
+  recordPhoto?: LetterPhoto;
   /** Una carta abierta por link (sin cuenta) no tiene "Volver a Salu". */
   canExit: boolean;
   memories: LetterPhoto[];
@@ -289,6 +294,8 @@ export function Finale({
               </motion.div>
             )}
 
+            {finale.credits && <BackCover credits={finale.credits} />}
+
             <motion.div
               className="flex flex-col items-center gap-2 border-carta-night-foreground/15 border-t pt-12 text-center"
               initial={{ opacity: 0, y: 16 }}
@@ -317,6 +324,8 @@ export function Finale({
               >
                 {finale.wish}
               </p>
+
+              {finale.hidden && <HiddenTrack track={finale.hidden} photo={recordPhoto} />}
 
               {finale.photo && (
                 <div className="mt-14 w-full">

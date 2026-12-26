@@ -56,7 +56,7 @@ function renderFinale(
 
 describe('Finale de la carta', () => {
   it('la foto final se ríe al tocarla y aparece la dedicatoria', async () => {
-    const playEffect = vi.spyOn(Soundtrack.prototype, 'playEffect').mockResolvedValue();
+    const playEffect = vi.spyOn(Soundtrack.prototype, 'playEffect').mockResolvedValue(true);
     renderFinale({
       ...FINALE,
       moment: {

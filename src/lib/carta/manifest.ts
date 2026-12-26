@@ -35,9 +35,11 @@ const photoSchema = z.object({
   fit: z.enum(['cover', 'contain']).optional(),
   // Id de `sounds`: al tocar la foto suena (ej. la risa de Salu).
   sound: z.string().min(1).optional(),
+  // Clip mudo (el de una Live Photo): la foto grande se mueve sola una vez.
+  motion: mediaPathSchema.optional(),
 });
 
-const videoSchema = photoSchema.extend({
+const videoSchema = photoSchema.omit({ motion: true }).extend({
   kind: z.literal('video'),
   poster: mediaPathSchema.optional(),
   // Video sin audio (ej. una grabación de pantalla): no ofrece "escucharme".
@@ -161,6 +163,23 @@ export const letterManifestSchema = z
           after: z.string().min(1).optional(),
         })
         .optional(),
+      // La contratapa del disco: quién hizo qué.
+      credits: z
+        .object({
+          title: z.string().min(1),
+          items: z.array(z.object({ role: z.string().min(1), name: z.string().min(1) })).min(1),
+          note: z.string().min(1).optional(),
+        })
+        .optional(),
+      // Pista oculta: aparece después del final, tras un silencio.
+      hidden: z
+        .object({
+          title: z.string().min(1),
+          hint: z.string().min(1),
+          // Id de `sounds`.
+          sound: z.string().min(1),
+        })
+        .optional(),
       // Cierre con cámara: "faltaba una foto, la de hoy". Se guarda en el álbum.
       photo: z
         .object({
@@ -211,7 +230,11 @@ export const letterManifestSchema = z
       ...(manifest.heartbeat?.photo ? [manifest.heartbeat.photo] : []),
       ...(manifest.record ? [manifest.record.photo] : []),
     ];
-    for (const id of [manifest.record?.sound, ...(manifest.finale.stars?.sounds ?? [])]) {
+    for (const id of [
+      manifest.record?.sound,
+      manifest.finale.hidden?.sound,
+      ...(manifest.finale.stars?.sounds ?? []),
+    ]) {
       if (id && !soundIds.has(id)) {
         ctx.addIssue({ code: 'custom', message: `El sonido "${id}" no está en sounds.` });
       }
@@ -231,7 +254,10 @@ type ManifestFinale = LetterManifest['finale'];
 type ManifestHeartbeat = NonNullable<LetterManifest['heartbeat']>;
 type ManifestRecord = NonNullable<LetterManifest['record']>;
 
-export type LetterPhoto = Omit<ManifestPhoto, 'path'> & { src: string };
+export type LetterPhoto = Omit<ManifestPhoto, 'path' | 'motion'> & {
+  src: string;
+  motionSrc?: string;
+};
 export type LetterVideo = Omit<ManifestVideo, 'path' | 'poster'> & {
   src: string;
   posterSrc?: string;
@@ -289,6 +315,7 @@ export function collectStoragePaths(manifest: LetterManifest): string[] {
     for (const media of chapter.media) {
       paths.add(media.path);
       if (media.kind === 'video' && media.poster) paths.add(media.poster);
+      if (media.kind === 'photo' && media.motion) paths.add(media.motion);
     }
     for (const card of chapter.aunque?.cards ?? []) paths.add(card.media.path);
   }
@@ -313,8 +340,9 @@ export function hydrateLetter(
   const photo = (media: ManifestPhoto): LetterPhoto | null => {
     const src = urlFor(media.path);
     if (!src) return null;
-    const { path: _path, ...rest } = media;
-    return { ...rest, src };
+    const { path: _path, motion, ...rest } = media;
+    const motionSrc = motion ? urlFor(motion) : undefined;
+    return motionSrc ? { ...rest, src, motionSrc } : { ...rest, src };
   };
 
   const chapters = manifest.chapters.map((chapter): LetterChapter => {
@@ -350,7 +378,13 @@ export function hydrateLetter(
       })
       .filter((song): song is LetterSong => song !== null);
 
-  const { moment, ...finaleRest } = manifest.finale;
+  const sounds = audio(manifest.sounds ?? []);
+  const { moment, hidden, ...finaleBase } = manifest.finale;
+  // Sin su audio, la pista oculta no existe.
+  const finaleRest =
+    hidden && sounds.some((sound) => sound.id === hidden.sound)
+      ? { ...finaleBase, hidden }
+      : finaleBase;
   const momentPhoto = moment ? photo(moment.photo) : null;
   const finale: LetterFinale =
     moment && momentPhoto
@@ -368,7 +402,7 @@ export function hydrateLetter(
     heartbeat: manifest.heartbeat && withPhoto(manifest.heartbeat),
     record: manifest.record && withPhoto(manifest.record),
     songs: audio(manifest.songs),
-    sounds: audio(manifest.sounds ?? []),
+    sounds,
     chapters,
     finale,
     memories: [],
